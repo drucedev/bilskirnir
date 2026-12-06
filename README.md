@@ -47,22 +47,31 @@ falls back to every output.
 
 ```sh
 direnv allow   # or: nix develop
-make check     # lint and verify formatting without editing files
-make fmt       # apply QML and shell formatting
-make test      # run the Node and offscreen Quickshell tests
+make build     # compile TypeScript logic (*.mts) to the *.mjs QML runs
+make watch     # rebuild on save while the live bar reloads
+make check     # lint, type-check, and verify formatting without editing files
+make fmt       # apply QML, shell, and TypeScript formatting
+make test      # build, then run the Node and offscreen Quickshell tests
 ```
 
+Logic, tests, and scripts are TypeScript (`.mts`). QML imports the compiled
+`.mjs` beside each source; it is committed because the checkout is the live
+config, and `make check` fails when it is out of date. Node runs tests and
+scripts directly. The QML build targets ES2017, the library Qt's engine provides.
+
 `make lint` and `make fmt-check` run the two static checks separately. Qt's
-`qmlformat`, `qmllint`, and `qmlls`, plus ShellCheck and shfmt, come from the
-dev shell; the runtime `qs` comes from the system. Outside Nix, put these tools
-on PATH and set `BILSKIRNIR_QML_IMPORT_PATH` to the colon-separated Qt and
-Quickshell QML import directories.
+`qmlformat`, `qmllint`, and `qmlls`, TypeScript, Biome, ShellCheck, and shfmt
+come from the dev shell, which also links Node's type declarations into the
+ignored `node_modules`; the runtime `qs` comes from the system. Outside Nix, put
+these tools on PATH, provide `@types/node` in `node_modules`, and set
+`BILSKIRNIR_QML_IMPORT_PATH` to the colon-separated Qt and Quickshell QML import
+directories.
 
 To opt into the pre-commit hook, run `git config --local core.hooksPath .githooks`
 from the checkout. Commit from the dev shell (or with the same tools and import
-paths available). The hook runs only when a commit touches QML, shell, JavaScript, `qmldir`, or the
+paths available). The hook runs only when a commit touches QML, shell, TypeScript, JSON, `qmldir`, or the
 Qt tool settings. It checks the staged snapshot, formats only changed files, lints
-all staged QML (lint is cross-file), and never rewrites anything.
+and type-checks all staged files (both are cross-file), and never rewrites anything.
 
 For editor support, use `qmlls` from the same Qt version. Create an empty
 `.qmlls.ini` beside `shell.qml` if it is absent, then run Quickshell so it can

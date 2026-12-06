@@ -1,0 +1,15 @@
+{
+  // Compiles QML logic modules beside their sources (Foo.mts -> Foo.mjs). The
+  // output is committed: the checkout is the live config and Quickshell runs it.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Qt 6's QML engine has the ES2017 library (no flatMap, Object.fromEntries,
+    // replaceAll, at, hasOwn) and lacks object spread; tsc lowers newer syntax.
+    "target": "es2017",
+    "lib": ["es2017"],
+    "types": [],
+    "noEmit": false,
+    "rootDir": "."
+  },
+  "include": ["bar/**/*.mts", "common/**/*.mts"]
+}

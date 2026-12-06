@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import "../common"
-import "BarLogic.js" as Logic
+import "BarLogic.mjs" as Logic
 
 Row {
   id: root

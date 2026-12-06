@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell.Io
 import Quickshell.Networking
 import "../common"
-import "BarLogic.js" as Logic
+import "BarLogic.mjs" as Logic
 
 BarButton {
   id: root

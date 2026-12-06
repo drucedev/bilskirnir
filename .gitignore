@@ -4,3 +4,5 @@ local.json
 .qmlls.ini
 # direnv cache for the flake devShell.
 .direnv/
+# Link to Node's type declarations, made by the flake devShell.
+node_modules

@@ -1,0 +1,21 @@
+{
+  // Type-checks everything: QML logic modules, tests, and scripts. Emits nothing;
+  // tsconfig.build.json compiles the logic modules for QML.
+  "compilerOptions": {
+    "module": "nodenext",
+    "target": "es2022",
+    "lib": ["es2022"],
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "noUncheckedIndexedAccess": false,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "exactOptionalPropertyTypes": true,
+    // Node strips types when it runs tests and scripts; keep to syntax it can erase.
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true
+  },
+  "include": ["bar/**/*.mts", "common/**/*.mts", "scripts/**/*.mts", "test/**/*.mts"]
+}

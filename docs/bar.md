@@ -55,14 +55,15 @@ make check
 make test
 ```
 
-The test suite needs Node.js, `git`, and `qs`. It tests the production JavaScript and the installer, loads the
+The test suite needs Node.js, `git`, and `qs`. It tests the compiled logic module QML imports and the installer, loads the
 clock, audio, and tray components offscreen against stand-in objects, and drives
 Niri IPC through a temporary Unix socket. It does not change startup settings.
 Network and CPU services, tooltips, launcher commands, real device signals,
 popup placement/submenu rendering, `local.json` output selection, and monitor hotplug need a live desktop check.
 
-`make check` runs Qt's qmlformat and qmllint and the ShellCheck and shfmt
-checks. Lint warnings fail the check; the only inline exemptions document
+`make check` runs Qt's qmlformat and qmllint, Biome, the TypeScript compiler
+(including a check that the compiled `.mjs` matches its source), and the
+ShellCheck and shfmt checks. Lint warnings fail the check; the only inline exemptions document
 Quickshell's runtime-selected PanelWindow backend and opaque ObjectModel
 metadata. QML fixtures are linted beside copies of the production components,
 matching how the tests load them.

@@ -3,7 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import Quickshell
 import "../common"
-import "BarLogic.js" as Logic
+import "BarLogic.mjs" as Logic
 
 Item {
   id: root

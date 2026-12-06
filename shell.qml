@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import "bar/BarLogic.js" as Logic
+import "bar/BarLogic.mjs" as Logic
 import "bar"
 
 ShellRoot {

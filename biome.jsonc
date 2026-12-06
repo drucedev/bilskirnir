@@ -1,0 +1,11 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    // Compiled QML logic (*.mjs) is generated from *.mts by tsc.
+    "includes": ["**/*.mts", "**/*.json", "!**/*.mjs", "!.qmlls.ini"]
+  },
+  "formatter": { "indentStyle": "space", "indentWidth": 4, "lineWidth": 120 },
+  "json": { "formatter": { "indentWidth": 2 }, "parser": { "allowComments": true } },
+  "assist": { "actions": { "source": { "organizeImports": "on" } } }
+}

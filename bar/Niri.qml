@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import "BarLogic.js" as Logic
+import "BarLogic.mjs" as Logic
 
 Scope {
   id: root

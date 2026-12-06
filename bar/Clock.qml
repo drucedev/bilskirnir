@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell
-import "BarLogic.js" as Logic
+import "BarLogic.mjs" as Logic
 
 BarButton {
   id: root

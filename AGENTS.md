@@ -4,14 +4,16 @@ Bilskirnir: a Quickshell config whose checkout is the live config dir
 (`~/.config/quickshell/bilskirnir`). Quickshell loads `shell.qml`, which
 imports the QML modules `bar/` (the bar, `Bar.qml` per output) and `common/`
 (shared singletons). Each module has its own `qmldir`; add new modules to
-`modules` in `scripts/quality.cjs` and `MODULES` in `test/quickshell.test.cjs`.
+`modules` in `scripts/quality.mts` and `MODULES` in `test/quickshell.test.mts`.
 Keep the root for entry points and tooling config only.
 
 - One user setting: optional, gitignored `local.json` (`outputs`). Add settings
   only for a real per-machine need.
 - Catppuccin Mocha colours live in `common/Style.qml`.
-- Pure logic goes in `bar/BarLogic.js` and is tested from Node; QML is tested
-  offscreen through fixtures in `test/quickshell/`.
+- Pure logic goes in TypeScript `bar/BarLogic.mts` and is tested from Node; QML
+  imports the committed, compiled `BarLogic.mjs` (`make build`). The QML engine
+  has only the ES2017 library and no object spread; `tsconfig.build.json`
+  enforces this. QML is tested offscreen through fixtures in `test/quickshell/`.
 - Bar behaviour and live-check gaps: `docs/bar.md`. Vocabulary: `docs/GLOSSARY.md`.
 
 ## Checks

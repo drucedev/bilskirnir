@@ -1,2 +1,2 @@
 #!/bin/sh
-exec node scripts/quality.cjs staged
+exec node scripts/quality.mts staged
