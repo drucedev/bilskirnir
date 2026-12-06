@@ -38,7 +38,7 @@ Popups open under their bar button, one at a time. While one is open, a
 transparent popup layer covers every bar output below the bar: a click there,
 or Esc, closes it, and bar buttons still work and switch popups. The output
 showing the popup takes the keyboard. A key binding can open one centred on the
-focused output, like a launcher, with `qs -c bilskirnir ipc call popup toggle
+focused output and 1.5x larger, like a launcher, with `qs -c bilskirnir ipc call popup toggle
 <name>` (`close` closes it); unknown names are rejected. Placement, focus, and outside clicks on the real
 compositor need a live check.
 

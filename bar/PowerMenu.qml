@@ -117,6 +117,8 @@ BarPopup {
             x: 10
           }
           Text {
+            anchors.left: parent.left
+            anchors.leftMargin: 40
             anchors.right: hint.left
             anchors.rightMargin: 8
             anchors.verticalCenter: parent.verticalCenter
@@ -126,7 +128,6 @@ BarPopup {
             font.pixelSize: Style.fontSize
             text: Logic.powerLabel(row.action, root.armed)
             textFormat: Text.PlainText
-            x: 40
           }
           Text {
             id: hint

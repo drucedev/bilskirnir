@@ -6,6 +6,7 @@ import "BarLogic.mjs" as Logic
 // declare it inside the bar's PopupLayer.
 // Content gets keyboard focus when the popup opens; give the item that should
 // handle keys `focus: true`. Unhandled keys such as Esc reach the layer.
+// Centred cards scale their content by `zoom`; size content for the bar.
 FocusScope {
   id: root
 
@@ -21,6 +22,8 @@ FocusScope {
   property int padding: 12
   readonly property real screenHeight: parent ? parent.height : height
   readonly property real screenWidth: parent ? parent.width : width
+  // Content scale: key-binding popups are larger, like a launcher.
+  readonly property real zoom: Popups.centered ? 1.5 : 1
 
   function placeUnderAnchor(): void {
     // The bar spans its output, so bar coordinates are screen coordinates.
@@ -28,8 +31,8 @@ FocusScope {
   }
 
   focus: open
-  implicitHeight: column.implicitHeight + 2 * padding
-  implicitWidth: column.implicitWidth + 2 * padding
+  implicitHeight: Math.round((column.implicitHeight + 2 * padding) * zoom)
+  implicitWidth: Math.round((column.implicitWidth + 2 * padding) * zoom)
   visible: open
   x: Logic.popupX(Popups.centered ? screenWidth / 2 : anchorCenter, width, screenWidth, 8)
   y: Popups.centered ? Math.max(Style.barHeight + 6, Math.round((screenHeight - height) / 2)) : Style.barHeight + 6
@@ -55,8 +58,10 @@ FocusScope {
   Column {
     id: column
 
+    scale: root.zoom
     spacing: 2
-    x: root.padding
-    y: root.padding
+    transformOrigin: Item.TopLeft
+    x: root.padding * root.zoom
+    y: root.padding * root.zoom
   }
 }

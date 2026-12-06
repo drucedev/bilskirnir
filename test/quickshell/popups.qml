@@ -37,10 +37,12 @@ ShellRoot {
       Bar.Popups.close();
       if (card.visible)
         throw new Error("close hides the card");
-      // Card is 144x64 in a 640x400 window.
+      // The 144x64 card is 216x96 at 1.5x, in a 640x400 window.
       Bar.Popups.toggle("TEST-1", "test", true);
-      if (card.x !== 248 || card.y !== 168)
-        throw new Error("key binding popups are centred: " + card.x + "," + card.y);
+      if (card.width !== 216 || card.height !== 96 || card.x !== 212 || card.y !== 152)
+        throw new Error("key binding popups are centred and 1.5x: " + [card.x, card.y, card.width, card.height]);
+      if (entry.mapToItem(card, entry.width, entry.height).x !== 18 + 180)
+        throw new Error("content scales with the card");
       Bar.Popups.close();
       Bar.Popups.toggle("TEST-1", "test", false);
       if (card.x !== 640 - 144 - 8 || card.y !== 42)
