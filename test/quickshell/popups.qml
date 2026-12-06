@@ -15,10 +15,10 @@ ShellRoot {
       if (card.visible)
         throw new Error("cards start closed");
 
-      Bar.Popups.toggle("OTHER-1", "test");
+      Bar.Popups.toggle("OTHER-1", "test", false);
       if (card.visible)
         throw new Error("a popup on another output stays hidden here");
-      Bar.Popups.toggle("TEST-1", "test");
+      Bar.Popups.toggle("TEST-1", "test", false);
       if (!card.visible || !Bar.Popups.isOpen("TEST-1", "test") || Bar.Popups.isOpen("OTHER-1", "test"))
         throw new Error("toggle switches output");
       if (!entry.activeFocus)
@@ -28,15 +28,24 @@ ShellRoot {
         throw new Error("card centres under its button: " + card.x + "," + card.y);
 
       button.x = 590;
-      Bar.Popups.toggle("TEST-1", "test");
+      Bar.Popups.toggle("TEST-1", "test", false);
       if (card.visible || Bar.Popups.name !== "" || Bar.Popups.output !== "")
         throw new Error("toggling the open popup closes it");
-      Bar.Popups.toggle("TEST-1", "test");
+      Bar.Popups.toggle("TEST-1", "test", false);
       if (card.x !== 640 - 144 - 8)
         throw new Error("card stays inside the screen edge: " + card.x);
       Bar.Popups.close();
       if (card.visible)
         throw new Error("close hides the card");
+      // Card is 144x64 in a 640x400 window.
+      Bar.Popups.toggle("TEST-1", "test", true);
+      if (card.x !== 248 || card.y !== 168)
+        throw new Error("key binding popups are centred: " + card.x + "," + card.y);
+      Bar.Popups.close();
+      Bar.Popups.toggle("TEST-1", "test", false);
+      if (card.x !== 640 - 144 - 8 || card.y !== 42)
+        throw new Error("closing resets centring: " + card.x + "," + card.y);
+      Bar.Popups.close();
       console.log("PASS: popup state and card");
       Qt.quit();
     } catch (error) {

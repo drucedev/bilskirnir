@@ -13,6 +13,6 @@ BarButton {
 
   onClicked: button => {
     if (button === Qt.LeftButton)
-      Popups.toggle(output, "power");
+      Popups.toggle(output, "power", false);
   }
 }

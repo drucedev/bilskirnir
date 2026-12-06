@@ -32,14 +32,14 @@ popups (provided by NixOS here), NetworkManager's `nmcli`, Ghostty/btop, and, fo
   (l, s, o, r, p) runs it directly. Restart and Power off need a second
   activation within four seconds; moving the selection cancels it. Holding Alt
   turns Restart into a reboot to firmware setup. Niri's Super + Alt + Space runs
-  `qs -c bilskirnir ipc call popup toggle power`.
+  `qs -c bilskirnir ipc call popup toggle power`, which opens it centred.
 
 Popups open under their bar button, one at a time. While one is open, a
 transparent popup layer covers every bar output below the bar: a click there,
 or Esc, closes it, and bar buttons still work and switch popups. The output
-showing the popup takes the keyboard. A key binding can open one on the focused
-output with `qs -c bilskirnir ipc call popup toggle <name>` (`close` closes it);
-unknown names are rejected. Placement, focus, and outside clicks on the real
+showing the popup takes the keyboard. A key binding can open one centred on the
+focused output, like a launcher, with `qs -c bilskirnir ipc call popup toggle
+<name>` (`close` closes it); unknown names are rejected. Placement, focus, and outside clicks on the real
 compositor need a live check.
 
 Niri uses a reconnecting event stream for workspaces and windows, and a separate action socket. Audio,

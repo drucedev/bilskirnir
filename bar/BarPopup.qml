@@ -2,7 +2,8 @@ import QtQuick
 import "../common"
 import "BarLogic.mjs" as Logic
 
-// A popup card under a bar button; declare it inside the bar's PopupLayer.
+// A popup card under a bar button, or centred when a key binding opens it;
+// declare it inside the bar's PopupLayer.
 // Content gets keyboard focus when the popup opens; give the item that should
 // handle keys `focus: true`. Unhandled keys such as Esc reach the layer.
 FocusScope {
@@ -18,6 +19,8 @@ FocusScope {
   // The output of the PopupLayer holding this card.
   required property string output
   property int padding: 12
+  readonly property real screenHeight: parent ? parent.height : height
+  readonly property real screenWidth: parent ? parent.width : width
 
   function placeUnderAnchor(): void {
     // The bar spans its output, so bar coordinates are screen coordinates.
@@ -28,8 +31,8 @@ FocusScope {
   implicitHeight: column.implicitHeight + 2 * padding
   implicitWidth: column.implicitWidth + 2 * padding
   visible: open
-  x: Logic.popupX(anchorCenter, width, parent ? parent.width : width, 8)
-  y: Style.barHeight + 6
+  x: Logic.popupX(Popups.centered ? screenWidth / 2 : anchorCenter, width, screenWidth, 8)
+  y: Popups.centered ? Math.max(Style.barHeight + 6, Math.round((screenHeight - height) / 2)) : Style.barHeight + 6
 
   Component.onCompleted: Popups.declare(name)
   onOpenChanged: {

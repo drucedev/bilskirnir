@@ -35,8 +35,8 @@ ShellRoot {
       }
     }
   }
-  // qs -c bilskirnir ipc call popup toggle <name>: open or close a bar popup
-  // on the focused output, e.g. from a compositor key binding.
+  // qs -c bilskirnir ipc call popup toggle <name>: open or close a bar popup,
+  // centred on the focused output, e.g. from a compositor key binding.
   IpcHandler {
     function close(): void {
       Popups.close();
@@ -47,7 +47,7 @@ ShellRoot {
       const output = Logic.popupOutput(niri.focusedOutput, root.barScreens.map(screen => screen.name));
       if (!output)
         return "no bar output";
-      Popups.toggle(output, name);
+      Popups.toggle(output, name, true);
       return "";
     }
 

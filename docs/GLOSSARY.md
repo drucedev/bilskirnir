@@ -25,7 +25,7 @@ The optional, untracked `local.json` in the checkout holding per-machine setting
 _Avoid_: settings file, user config
 
 **Popup**:
-A card opened under a bar button, or on the focused output over IPC; at most one is open.
+A card opened under a bar button, or centred on the focused output over IPC; at most one is open.
 _Avoid_: panel, menu (for the card itself), dropdown
 
 **Popup layer**:
