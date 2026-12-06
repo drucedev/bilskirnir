@@ -28,6 +28,10 @@ _Avoid_: settings file, user config
 A card opened under a bar button, or centred on the focused output over IPC; at most one is open.
 _Avoid_: panel, menu (for the card itself), dropdown
 
+**Launcher**:
+The `launcher` popup that finds and starts desktop entries; a key binding opens it.
+_Avoid_: app menu, Fuzzel (the launcher it replaced)
+
 **Popup layer**:
-The transparent overlay on each bar output while a popup is open; it closes the popup on outside clicks and takes the keyboard.
+The transparent overlay on each output while a popup is open; it closes the popup on outside clicks and takes the keyboard.
 _Avoid_: backdrop, scrim

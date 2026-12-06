@@ -11,18 +11,29 @@ QtObject {
   // Popup names declared by BarPopup instances; IPC rejects anything else.
   property list<string> names: []
   property string output: ""
+  // The outputs whose popup layer holds each popup, by name.
+  property var outputsByName: ({})
 
   function close(): void {
     centered = false;
     name = "";
     output = "";
   }
-  function declare(popup: string): void {
+  function declare(popup: string, screenName: string): void {
     if (!names.includes(popup))
       names.push(popup);
+    const outputs = outputsFor(popup);
+    if (outputs.includes(screenName))
+      return;
+    const next = Object.assign({}, outputsByName);
+    next[popup] = outputs.concat([screenName]);
+    outputsByName = next;
   }
   function isOpen(screenName: string, popup: string): bool {
     return name === popup && output === screenName;
+  }
+  function outputsFor(popup: string): var {
+    return outputsByName[popup] || [];
   }
   // The same popup on the same output closes; anything else switches to it.
   // Key bindings open popups centred; bar buttons open them under the button.

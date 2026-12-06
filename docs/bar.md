@@ -4,8 +4,8 @@ Bilskirnir's bar is a lightweight, Omarchy Quattro-inspired status bar:
 a 36px top bar on every output (or those listed in `local.json`), Catppuccin Mocha at 92%
 background opacity, and JetBrainsMono Nerd Font. It requires Quickshell 0.3.x
 with Networking, PipeWire, and SystemTray support and Qt 6.8+ for windowed
-popups (provided by NixOS here), NetworkManager's `nmcli`, Ghostty/btop, and, for the power menu, `swaylock`,
-`systemctl`, and `niri msg`.
+popups (provided by NixOS here), NetworkManager's `nmcli`, Ghostty/btop, `niri msg` (launcher and power menu),
+and, for the power menu, `swaylock` and `systemctl`.
 
 - Left: Niri workspaces from all outputs, ordered by output and workspace index;
   click to focus by stable ID. Named workspaces show a fixed icon; other workspaces
@@ -51,12 +51,26 @@ popups (provided by NixOS here), NetworkManager's `nmcli`, Ghostty/btop, and, fo
   turns Restart into a reboot to firmware setup. Niri's Super + Alt + Space runs
   `qs -c bilskirnir ipc call popup toggle power`, which opens it centred.
 
+Launcher: Niri's Alt + Space runs `qs -c bilskirnir ipc call popup toggle
+launcher`, replacing Fuzzel. It opens centred on the focused output, also one
+without a bar, and lists visible desktop entries with icons and generic names.
+Typing filters them fzf-style over name, generic name, desktop ID, and keywords;
+space-separated terms must all match. Results rank by match, then launch count,
+then name; an empty search lists the most launched first. Up/Down, Tab/Shift+Tab,
+or Ctrl+N/P/J/K move, Enter or a click launches, and Esc closes. Apps start
+through `niri msg action spawn`, so they get Niri's environment instead of the
+Nix-wrapped Quickshell's and their own systemd scope; Terminal=true entries run
+in `ghostty -e`. Launch counts live in Quickshell's state directory for this
+shell (`launches`, Fuzzel's `id|count` format) and start from Fuzzel's
+`~/.cache/fuzzel` history when that file does not exist yet.
+
 Popups open under their bar button, one at a time. While one is open, a
-transparent popup layer covers every bar output below the bar: a click there,
-or Esc, closes it, and bar buttons still work and switch popups. The output
-showing the popup takes the keyboard. A key binding can open one centred on the
-focused output and 1.5x larger, like a launcher, with `qs -c bilskirnir ipc call popup toggle
-<name>` (`close` closes it); unknown names are rejected. Placement, focus, and outside clicks on the real
+transparent popup layer covers every output (below the bar where there is one):
+a click there, or Esc, closes it, and bar buttons still work and switch popups.
+The output showing the popup takes the keyboard. A key binding can open one
+centred on the focused output and 1.5x larger with `qs -c bilskirnir ipc call
+popup toggle <name>` (`close` closes it); unknown names are rejected. Bar popups
+open on the focused output when it has a bar, else on the first bar output. Placement, focus, and outside clicks on the real
 compositor need a live check.
 
 Niri uses a reconnecting event stream for workspaces and windows, and a separate action socket. Audio,

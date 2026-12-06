@@ -3,8 +3,9 @@ import Quickshell
 import Quickshell.Wayland
 import "../common"
 
-// Transparent overlay on one output, shown on every bar's output while any
-// popup is open. A click below the bar on any output closes the popup; the bar
+// Transparent overlay on one output, shown on every output while any popup is
+// open; outputs without a bar get one holding only the launcher. A click below
+// the bar (anywhere without one) on any output closes the popup; the bar
 // strip is left out of the input region, so bar buttons keep working and can
 // switch popups. The output showing the popup takes the keyboard, so Esc and
 // key navigation work even when the popup was opened by an IPC key binding.
@@ -13,6 +14,9 @@ import "../common"
 PanelWindow {
   // qmllint enable uncreatable-type
   id: root
+
+  // False on outputs without a bar, so the whole output dismisses.
+  property bool bar: true
 
   // The output name, which BarPopup cards on this layer also take.
   required property string output
@@ -41,7 +45,7 @@ PanelWindow {
     id: dismiss
 
     anchors.fill: parent
-    anchors.topMargin: Style.barHeight
+    anchors.topMargin: root.bar ? Style.barHeight : 0
 
     onClicked: Popups.close()
   }

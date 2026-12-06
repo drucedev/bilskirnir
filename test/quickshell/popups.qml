@@ -9,9 +9,12 @@ ShellRoot {
     try {
       if (!Bar.Popups.names.includes("test") || Bar.Popups.names.length !== 1)
         throw new Error("cards declare their name once: " + Bar.Popups.names);
-      Bar.Popups.declare("test");
+      Bar.Popups.declare("test", "TEST-1");
+      Bar.Popups.declare("test", "OTHER-1");
       if (Bar.Popups.names.length !== 1)
         throw new Error("declare is idempotent");
+      if (Bar.Popups.outputsFor("test").join(",") !== "TEST-1,OTHER-1" || Bar.Popups.outputsFor("none").length !== 0)
+        throw new Error("popups record the outputs that hold them: " + Bar.Popups.outputsFor("test"));
       if (card.visible)
         throw new Error("cards start closed");
 

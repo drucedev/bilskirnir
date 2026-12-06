@@ -1,0 +1,248 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Widgets
+import "../common"
+import "BarLogic.mjs" as Logic
+
+// The app launcher, opened centred by a key binding. Typing filters desktop
+// entries fzf-style; Up/Down, Tab/Shift+Tab, or Ctrl+N/P/J/K move; Enter
+// launches. Launch counts rank results and start out from Fuzzel's history.
+BarPopup {
+  id: root
+
+  // Desktop entries; a test replaces them with stand-ins. The qmltypes leave
+  // ObjectModel untyped, so qmllint cannot see `values`.
+  property var apps: DesktopEntries.applications.values // qmllint disable missing-property
+  property var counts: ({})
+  // Where launch counts are kept, in Fuzzel's `id|count` format.
+  property string countsPath: Quickshell.statePath("launches")
+  property int current: 0
+  // Runs a command; a test replaces it.
+  property var execute: command => Quickshell.execDetached(command)
+  // The last pointer position over the rows; hover selects only when it moves,
+  // not when rows rebuild under a resting pointer while typing.
+  property point pointer: Qt.point(-1, -1)
+  readonly property var results: Logic.launcherResults(apps, search.text, counts)
+  // Fuzzel's launch history, read when there are no counts yet.
+  property string seedPath: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/fuzzel"
+
+  function launch(index: int): void {
+    const row = results[index];
+    const entry = row ? apps.find(app => app && app.id === row.id) : null;
+    if (!entry || entry.command.length === 0)
+      return;
+    counts = Logic.countLaunch(counts, entry.id);
+    store.setText(Logic.formatLaunchCounts(counts));
+    Popups.close();
+    execute(Logic.launchCommand(entry.command, entry.workingDirectory, entry.runInTerminal));
+  }
+  function move(delta: int): void {
+    if (results.length > 0)
+      current = (current + delta + results.length) % results.length;
+  }
+
+  name: "launcher"
+
+  onCurrentChanged: {
+    // Keep the selected row inside the scrolled list.
+    const top = current * 34;
+    if (top < scroller.contentY)
+      scroller.contentY = top;
+    else if (top + 34 > scroller.contentY + scroller.height)
+      scroller.contentY = top + 34 - scroller.height;
+  }
+  onOpenChanged: {
+    search.text = "";
+    current = 0;
+    scroller.contentY = 0;
+    if (open)
+      search.forceActiveFocus();
+  }
+  onResultsChanged: {
+    current = 0;
+    scroller.contentY = 0;
+  }
+
+  // Every output's launcher watches the file, so their counts stay in step.
+  FileView {
+    id: store
+
+    path: root.countsPath
+    printErrors: false
+    watchChanges: true
+
+    onFileChanged: reload()
+    onLoadFailed: error => {
+      if (error === FileViewError.FileNotFound)
+        seed.path = root.seedPath;
+    }
+    onLoaded: root.counts = Logic.parseLaunchCounts(text())
+  }
+  FileView {
+    id: seed
+
+    printErrors: false
+
+    onLoaded: root.counts = Logic.parseLaunchCounts(text())
+  }
+  Column {
+    spacing: 8
+    width: 400
+
+    Rectangle {
+      border.color: Style.accent
+      border.width: 1
+      color: Style.surface
+      implicitHeight: 34
+      width: parent.width
+
+      Text {
+        id: prompt
+
+        anchors.verticalCenter: parent.verticalCenter
+        color: Style.accent
+        font.family: Style.fontFamily
+        font.pixelSize: Style.fontSize
+        text: ">"
+        textFormat: Text.PlainText
+        x: 10
+      }
+      TextInput {
+        id: search
+
+        Accessible.name: "Search applications"
+        Accessible.role: Accessible.EditableText
+        anchors.left: prompt.right
+        anchors.leftMargin: 10
+        anchors.right: parent.right
+        anchors.rightMargin: 10
+        anchors.verticalCenter: parent.verticalCenter
+        clip: true
+        color: Style.text
+        focus: true
+        font.family: Style.fontFamily
+        font.pixelSize: Style.fontSize
+        selectByMouse: true
+
+        Keys.onPressed: event => {
+          const key = event.key;
+          const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+          if (key === Qt.Key_Down || key === Qt.Key_Tab || (ctrl && (key === Qt.Key_N || key === Qt.Key_J)))
+            root.move(1);
+          else if (key === Qt.Key_Up || key === Qt.Key_Backtab || (ctrl && (key === Qt.Key_P || key === Qt.Key_K)))
+            root.move(-1);
+          else if (key === Qt.Key_Return || key === Qt.Key_Enter)
+            root.launch(root.current);
+          else
+            // Text editing stays with the field; Esc reaches the popup layer.
+            return;
+          event.accepted = true;
+        }
+      }
+      Text {
+        anchors.left: search.left
+        anchors.verticalCenter: parent.verticalCenter
+        color: Style.inactive
+        font.family: Style.fontFamily
+        font.pixelSize: Style.fontSize
+        text: "Search apps"
+        textFormat: Text.PlainText
+        visible: search.text === ""
+      }
+    }
+    Text {
+      color: Style.inactive
+      font.family: Style.fontFamily
+      font.pixelSize: Style.fontSize
+      leftPadding: 10
+      text: "No matching apps"
+      textFormat: Text.PlainText
+      visible: root.results.length === 0
+    }
+    Flickable {
+      id: scroller
+
+      boundsBehavior: Flickable.StopAtBounds
+      clip: true
+      contentHeight: list.implicitHeight
+      height: Math.min(list.implicitHeight, 10 * 34)
+      interactive: contentHeight > height
+      visible: root.results.length > 0
+      width: parent.width
+
+      Column {
+        id: list
+
+        width: scroller.width
+
+        Repeater {
+          model: root.results
+
+          Rectangle {
+            id: entry
+
+            required property int index
+            required property var modelData
+
+            Accessible.name: modelData.name
+            Accessible.role: Accessible.MenuItem
+            color: root.current === index ? Style.surface : "transparent"
+            implicitHeight: 34
+            width: list.width
+
+            Accessible.onPressAction: root.launch(index)
+
+            MouseArea {
+              anchors.fill: parent
+              hoverEnabled: true
+
+              onClicked: root.launch(entry.index)
+              onPositionChanged: mouse => {
+                const point = mapToItem(null, mouse.x, mouse.y);
+                if (point.x === root.pointer.x && point.y === root.pointer.y)
+                  return;
+                root.pointer = point;
+                root.current = entry.index;
+              }
+            }
+            IconImage {
+              anchors.verticalCenter: parent.verticalCenter
+              implicitSize: 20
+              source: Quickshell.iconPath(entry.modelData.icon, "application-x-executable")
+              x: 10
+            }
+            Text {
+              id: label
+
+              anchors.left: parent.left
+              anchors.leftMargin: 40
+              anchors.verticalCenter: parent.verticalCenter
+              color: root.current === entry.index ? Style.accent : Style.text
+              elide: Text.ElideRight
+              font.family: Style.fontFamily
+              font.pixelSize: Style.fontSize
+              text: entry.modelData.name
+              textFormat: Text.PlainText
+              width: Math.min(implicitWidth, parent.width - 50)
+            }
+            Text {
+              anchors.left: label.right
+              anchors.leftMargin: 10
+              anchors.right: parent.right
+              anchors.rightMargin: 10
+              anchors.verticalCenter: parent.verticalCenter
+              color: Style.inactive
+              elide: Text.ElideRight
+              font.family: Style.fontFamily
+              font.pixelSize: Style.fontSize
+              text: entry.modelData.genericName
+              textFormat: Text.PlainText
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -76,6 +76,7 @@ test("clock, audio, and tray components handle click and scroll signals under a 
 test("popup cards open on their output, take focus, and stay on screen", () => componentTest("popups.qml"));
 
 test("audio menu sets volume, mutes, and picks devices", () => componentTest("audio.qml"));
+test("launcher filters apps, launches through niri, and counts launches", () => componentTest("launcher.qml"));
 test("network menu switches Wi-Fi, joins, asks for passwords, and forgets", () => componentTest("network.qml"));
 test("power menu runs lock at once and confirms restart and power off", () => componentTest("power.qml"));
 
@@ -282,6 +283,74 @@ test("Wi-Fi rows lead with the connected and saved networks", () => {
     assert.equal(logic.wifiNetwork("b", objects), objects[1]);
     assert.equal(logic.wifiNetwork("", objects), null);
     assert.equal(logic.wifiNetwork("gone", objects), null);
+});
+
+test("fuzzy scores favour prefixes, word starts, and runs", () => {
+    assert.equal(logic.fuzzyScore("xyz", "Steam"), 0);
+    assert.equal(logic.fuzzyScore("", "Steam"), 1);
+    assert.ok(logic.fuzzyScore("st", "Steam") > logic.fuzzyScore("st", "System Monitor"));
+    assert.ok(logic.fuzzyScore("mon", "System Monitor") > logic.fuzzyScore("mon", "Lemonade"));
+    assert.ok(logic.fuzzyScore("vs", "VintageStory") > logic.fuzzyScore("vs", "Envious"));
+    assert.ok(logic.fuzzyScore("ztx", "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzt x") >= 1);
+});
+
+test("launcher results rank by match, then launches, then name", () => {
+    const app = (id: string, name: string, extra: Partial<logic.AppEntry> = {}): logic.AppEntry => ({
+        id,
+        name,
+        genericName: "",
+        icon: id,
+        keywords: [],
+        noDisplay: false,
+        ...extra,
+    });
+    const entries = [
+        app("btop", "btop++", { genericName: "System Monitor" }),
+        app("brave-browser", "Brave Web Browser", { genericName: "Web Browser" }),
+        null,
+        app("hidden", "Hidden", { noDisplay: true }),
+        app("org.gnome.Nautilus", "Files", { keywords: ["folder", "explore"] }),
+        app("x", "X", { keywords: ["twitter"] }),
+    ];
+    const counts = logic.parseLaunchCounts("brave-browser.desktop|29\nbtop.desktop|9\nbad line\nx|3\n");
+    assert.deepEqual(counts, { "brave-browser": 29, btop: 9, x: 3 });
+    const ids = (query: string) => logic.launcherResults(entries, query, counts).map((row) => row.id);
+    assert.deepEqual(ids(""), ["brave-browser", "btop", "x", "org.gnome.Nautilus"]);
+    assert.deepEqual(ids("b"), ["brave-browser", "btop"]);
+    assert.deepEqual(ids("  web   brow "), ["brave-browser"]);
+    assert.deepEqual(ids("monitor"), ["btop"]);
+    assert.deepEqual(ids("twit"), ["x"]);
+    assert.deepEqual(ids("nautilus"), ["org.gnome.Nautilus"]);
+    assert.deepEqual(ids("hidden"), []);
+    assert.deepEqual(logic.launcherResults(entries, "files", {})[0], {
+        id: "org.gnome.Nautilus",
+        name: "Files",
+        genericName: "",
+        icon: "org.gnome.Nautilus",
+    });
+});
+
+test("launch counts round-trip in Fuzzel's format", () => {
+    const counts = logic.countLaunch(logic.countLaunch({ zed: 1 }, "steam"), "zed");
+    assert.deepEqual(counts, { zed: 2, steam: 1 });
+    assert.equal(logic.formatLaunchCounts(counts), "steam|1\nzed|2\n");
+    assert.deepEqual(logic.parseLaunchCounts(logic.formatLaunchCounts(counts)), counts);
+});
+
+test("apps launch through Niri, in a terminal or directory when asked", () => {
+    assert.deepEqual(logic.launchCommand(["steam"], "", false), ["niri", "msg", "action", "spawn", "--", "steam"]);
+    assert.deepEqual(logic.launchCommand(["btop"], "", true), [
+        "niri",
+        "msg",
+        "action",
+        "spawn",
+        "--",
+        "ghostty",
+        "-e",
+        "btop",
+    ]);
+    const inDir = logic.launchCommand(["make", "run"], "/tmp/my dir", false);
+    assert.deepEqual(inDir.slice(5), ["sh", "-c", 'cd "$1" && shift && exec "$@"', "sh", "/tmp/my dir", "make", "run"]);
 });
 
 test("network tooltip reports Wi-Fi radio state", () => {

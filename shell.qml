@@ -44,9 +44,9 @@ ShellRoot {
     function toggle(name: string): string {
       if (!Popups.names.includes(name))
         return "unknown popup: " + name;
-      const output = Logic.popupOutput(niri.focusedOutput, root.barScreens.map(screen => screen.name));
+      const output = Logic.popupOutput(niri.focusedOutput, Popups.outputsFor(name));
       if (!output)
-        return "no bar output";
+        return "no output for popup: " + name;
       Popups.toggle(output, name, true);
       return "";
     }
@@ -58,6 +58,24 @@ ShellRoot {
 
     Bar {
       service: niri
+    }
+  }
+  // Outputs without a bar still get the launcher, so it follows focus.
+  Variants {
+    model: Quickshell.screens.filter(screen => !Logic.showsBar(screen.name, root.outputs))
+
+    PopupLayer {
+      id: launcherLayer
+
+      required property var modelData
+
+      bar: false
+      output: modelData.name
+      screen: modelData
+
+      Launcher {
+        output: launcherLayer.modelData.name
+      }
     }
   }
 }

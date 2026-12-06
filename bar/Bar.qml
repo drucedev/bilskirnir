@@ -72,6 +72,9 @@ PanelWindow {
     output: root.modelData.name
     screen: root.modelData
 
+    Launcher {
+      output: root.modelData.name
+    }
     NetworkMenu {
       anchorItem: network
       output: root.modelData.name

@@ -12,8 +12,9 @@ FocusScope {
 
   property real anchorCenter: 0
 
-  // The bar button the card centres under; it lives in the bar window.
-  required property Item anchorItem
+  // The bar button the card centres under; it lives in the bar window. Cards
+  // only a key binding opens, like the launcher, have none.
+  property Item anchorItem: null
   default property alias content: column.data
   required property string name
   readonly property bool open: Popups.isOpen(output, name)
@@ -27,7 +28,7 @@ FocusScope {
 
   function placeUnderAnchor(): void {
     // The bar spans its output, so bar coordinates are screen coordinates.
-    anchorCenter = anchorItem.mapToItem(null, anchorItem.width / 2, 0).x;
+    anchorCenter = anchorItem ? anchorItem.mapToItem(null, anchorItem.width / 2, 0).x : screenWidth / 2;
   }
 
   focus: open
@@ -37,7 +38,7 @@ FocusScope {
   x: Logic.popupX(Popups.centered ? screenWidth / 2 : anchorCenter, width, screenWidth, 8)
   y: Popups.centered ? Math.max(Style.barHeight + 6, Math.round((screenHeight - height) / 2)) : Style.barHeight + 6
 
-  Component.onCompleted: Popups.declare(name)
+  Component.onCompleted: Popups.declare(name, output)
   onOpenChanged: {
     if (open) {
       placeUnderAnchor();
