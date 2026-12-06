@@ -1,16 +1,18 @@
 import QtQuick
-import Quickshell
 import "../common"
 
+// Opens the power menu (PowerMenu) on this bar's output.
 BarButton {
-  foreground: hovered ? Style.red : Style.text
+  id: root
+
+  required property string output
+
+  foreground: hovered || Popups.isOpen(output, "power") ? Style.red : Style.text
   text: "󰐥"
   tooltip: "Power\n\nSuper + Alt + Space"
 
   onClicked: button => {
-    if (button === Qt.LeftButton) {
-      const bin = Quickshell.env("XDG_BIN_HOME") || Quickshell.env("HOME") + "/.local/bin";
-      Quickshell.execDetached([bin + "/power-menu"]);
-    }
+    if (button === Qt.LeftButton)
+      Popups.toggle(output, "power");
   }
 }

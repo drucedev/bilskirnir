@@ -4,8 +4,8 @@ Bilskirnir's bar is a lightweight, Omarchy Quattro-inspired status bar:
 a 36px top bar on every output (or those listed in `local.json`), Catppuccin Mocha at 92%
 background opacity, and JetBrainsMono Nerd Font. It requires Quickshell 0.3.x
 with Networking, PipeWire, and SystemTray support and Qt 6.8+ for windowed
-popups (provided by NixOS here), NetworkManager's `nmcli`, Ghostty/btop, and a `power-menu` command in
-`$XDG_BIN_HOME` (default `~/.local/bin`).
+popups (provided by NixOS here), NetworkManager's `nmcli`, Ghostty/btop, and, for the power menu, `swaylock`,
+`systemctl`, and `niri msg`.
 
 - Left: Niri workspaces from all outputs, ordered by output and workspace index;
   click to focus by stable ID. Named workspaces show a fixed icon; other workspaces
@@ -26,7 +26,13 @@ popups (provided by NixOS here), NetworkManager's `nmcli`, Ghostty/btop, and a `
   the interface's IP address and, on wired, shows the Wi-Fi state.
 - CPU: hover shows total/per-core usage sampled every five seconds without
   subprocesses; left-click opens `ghostty -e btop`.
-- Power: left-click opens the existing Fuzzel `power-menu`; hover turns the icon red.
+- Power: left-click toggles the power menu; hover or an open menu turns the icon red.
+  The menu offers Lock, Suspend (locks first), Log out, Restart, and Power off.
+  Arrows or j/k move, Enter or Space activates, and each row's letter
+  (l, s, o, r, p) runs it directly. Restart and Power off need a second
+  activation within four seconds; moving the selection cancels it. Holding Alt
+  turns Restart into a reboot to firmware setup. Niri's Super + Alt + Space runs
+  `qs -c bilskirnir ipc call popup toggle power`.
 
 Popups open under their bar button, one at a time. While one is open, a
 transparent popup layer covers every bar output below the bar: a click there,

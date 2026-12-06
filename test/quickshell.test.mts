@@ -75,6 +75,8 @@ test("clock, audio, and tray components handle click and scroll signals under a 
 
 test("popup cards open on their output, take focus, and stay on screen", () => componentTest("popups.qml"));
 
+test("power menu runs lock at once and confirms restart and power off", () => componentTest("power.qml"));
+
 test("Niri adapter subscribes, focuses on a separate socket, and reconnects", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "quickshell-niri-test-"));
     const socketPath = path.join(dir, "niri.sock");
@@ -262,4 +264,28 @@ test("popups centre under their button and stay on screen", () => {
     assert.equal(logic.popupX(500, 200, 1000, 8), 400);
     assert.equal(logic.popupX(990, 200, 1000, 8), 792);
     assert.equal(logic.popupX(10, 200, 1000, 8), 8);
+});
+
+test("power actions confirm destructive commands and offer firmware setup on Alt", () => {
+    const reboot = logic.powerAction(3, false);
+    const firmware = logic.powerAction(3, true);
+    assert.deepEqual(reboot?.command, ["systemctl", "reboot"]);
+    assert.deepEqual(firmware?.command, ["systemctl", "reboot", "--firmware-setup"]);
+    assert.equal(logic.powerAction(0, true)?.id, "lock");
+    assert.equal(logic.powerAction(9, false), undefined);
+
+    const lock = logic.powerAction(0, false);
+    assert.ok(lock && reboot && firmware);
+    assert.deepEqual(logic.powerStep("", lock), { run: true, armed: "" });
+    assert.deepEqual(logic.powerStep("", reboot), { run: false, armed: "reboot" });
+    assert.deepEqual(logic.powerStep("reboot", reboot), { run: true, armed: "" });
+    assert.deepEqual(logic.powerStep("reboot", firmware), { run: false, armed: "firmware" });
+    assert.equal(logic.powerLabel(reboot, "reboot"), "Restart? Press again");
+    assert.equal(logic.powerLabel(reboot, ""), "Restart");
+
+    assert.deepEqual(
+        ["l", "S", "o", "r", "p", "x", ""].map((key) => logic.powerKeyIndex(key)),
+        [0, 1, 2, 3, 4, -1, -1],
+    );
+    assert.equal(new Set(logic.powerActions.map((action) => action.key)).size, logic.powerActions.length);
 });

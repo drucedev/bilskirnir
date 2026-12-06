@@ -57,10 +57,18 @@ PanelWindow {
     Cpu {
     }
     Power {
+      id: power
+
+      output: root.modelData.name
     }
   }
   PopupLayer {
     output: root.modelData.name
     screen: root.modelData
+
+    PowerMenu {
+      anchorItem: power
+      output: root.modelData.name
+    }
   }
 }
