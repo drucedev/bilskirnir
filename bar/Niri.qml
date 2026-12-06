@@ -6,6 +6,7 @@ import "BarLogic.mjs" as Logic
 Scope {
   id: root
 
+  readonly property string focusedOutput: Logic.focusedOutput(workspaces)
   readonly property var focusedWindow: Logic.focusedWindow(windows)
   property int retryDelay: 1000
   property string socketPath: Quickshell.env("NIRI_SOCKET")

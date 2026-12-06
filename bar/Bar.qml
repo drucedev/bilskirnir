@@ -59,4 +59,8 @@ PanelWindow {
     Power {
     }
   }
+  PopupLayer {
+    output: root.modelData.name
+    screen: root.modelData
+  }
 }

@@ -9,6 +9,8 @@ import "bar"
 ShellRoot {
   id: root
 
+  // Screens with a bar, from the optional local.json output list.
+  readonly property var barScreens: Quickshell.screens.filter(screen => Logic.showsBar(screen.name, root.outputs))
   property var outputs: null
 
   Niri {
@@ -33,8 +35,26 @@ ShellRoot {
       }
     }
   }
+  // qs -c bilskirnir ipc call popup toggle <name>: open or close a bar popup
+  // on the focused output, e.g. from a compositor key binding.
+  IpcHandler {
+    function close(): void {
+      Popups.close();
+    }
+    function toggle(name: string): string {
+      if (!Popups.names.includes(name))
+        return "unknown popup: " + name;
+      const output = Logic.popupOutput(niri.focusedOutput, root.barScreens.map(screen => screen.name));
+      if (!output)
+        return "no bar output";
+      Popups.toggle(output, name);
+      return "";
+    }
+
+    target: "popup"
+  }
   Variants {
-    model: Quickshell.screens.filter(screen => Logic.showsBar(screen.name, root.outputs))
+    model: root.barScreens
 
     Bar {
       service: niri

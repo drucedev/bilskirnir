@@ -188,3 +188,20 @@ export function configuredOutputs(text) {
 export function showsBar(screenName, outputs) {
     return outputs === null || outputs.includes(screenName);
 }
+/** The output Niri's focused workspace is on, or "" before the first event. */
+export function focusedOutput(workspaces) {
+    var _a;
+    var _b;
+    return (_b = (_a = workspaces.find((workspace) => workspace.is_focused)) === null || _a === void 0 ? void 0 : _a.output) !== null && _b !== void 0 ? _b : "";
+}
+// Popups open on a bar's output; a keyboard summon follows focus, but only
+// outputs with a bar can show one.
+export function popupOutput(focused, barOutputs) {
+    var _a;
+    return barOutputs.includes(focused) ? focused : ((_a = barOutputs[0]) !== null && _a !== void 0 ? _a : "");
+}
+// Centre a popup under its bar button, kept `margin` inside the screen edges.
+export function popupX(anchorCenter, width, screenWidth, margin) {
+    const x = Math.round(anchorCenter - width / 2);
+    return Math.max(margin, Math.min(x, screenWidth - width - margin));
+}

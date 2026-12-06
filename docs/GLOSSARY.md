@@ -23,3 +23,11 @@ _Avoid_: install dir
 **Local config**:
 The optional, untracked `local.json` in the checkout holding per-machine settings.
 _Avoid_: settings file, user config
+
+**Popup**:
+A card opened under a bar button, or on the focused output over IPC; at most one is open.
+_Avoid_: panel, menu (for the card itself), dropdown
+
+**Popup layer**:
+The transparent overlay on each bar output while a popup is open; it closes the popup on outside clicks and takes the keyboard.
+_Avoid_: backdrop, scrim

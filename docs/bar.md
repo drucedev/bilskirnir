@@ -28,6 +28,14 @@ popups (provided by NixOS here), NetworkManager's `nmcli`, Ghostty/btop, and a `
   subprocesses; left-click opens `ghostty -e btop`.
 - Power: left-click opens the existing Fuzzel `power-menu`; hover turns the icon red.
 
+Popups open under their bar button, one at a time. While one is open, a
+transparent popup layer covers every bar output below the bar: a click there,
+or Esc, closes it, and bar buttons still work and switch popups. The output
+showing the popup takes the keyboard. A key binding can open one on the focused
+output with `qs -c bilskirnir ipc call popup toggle <name>` (`close` closes it);
+unknown names are rejected. Placement, focus, and outside clicks on the real
+compositor need a live check.
+
 Niri uses a reconnecting event stream for workspaces and windows, and a separate action socket. Audio,
 network icons, and tray contents update through native services. The clock ticks
 once a minute; `nmcli` runs only to fetch a hovered network tooltip. There is no
@@ -58,7 +66,7 @@ make test
 The test suite needs Node.js, `git`, and `qs`. It tests the compiled logic module QML imports and the installer, loads the
 clock, audio, and tray components offscreen against stand-in objects, and drives
 Niri IPC through a temporary Unix socket. It does not change startup settings.
-Network and CPU services, tooltips, launcher commands, real device signals,
+Network and CPU services, tooltips, launcher commands, the popup layer, real device signals,
 popup placement/submenu rendering, `local.json` output selection, and monitor hotplug need a live desktop check.
 
 `make check` runs Qt's qmlformat and qmllint, Biome, the TypeScript compiler

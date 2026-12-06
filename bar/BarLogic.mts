@@ -236,3 +236,20 @@ export function configuredOutputs(text: string): string[] | null {
 export function showsBar(screenName: string, outputs: string[] | null): boolean {
     return outputs === null || outputs.includes(screenName);
 }
+
+/** The output Niri's focused workspace is on, or "" before the first event. */
+export function focusedOutput(workspaces: Workspace[]): string {
+    return workspaces.find((workspace) => workspace.is_focused)?.output ?? "";
+}
+
+// Popups open on a bar's output; a keyboard summon follows focus, but only
+// outputs with a bar can show one.
+export function popupOutput(focused: string, barOutputs: string[]): string {
+    return barOutputs.includes(focused) ? focused : (barOutputs[0] ?? "");
+}
+
+// Centre a popup under its bar button, kept `margin` inside the screen edges.
+export function popupX(anchorCenter: number, width: number, screenWidth: number, margin: number): number {
+    const x = Math.round(anchorCenter - width / 2);
+    return Math.max(margin, Math.min(x, screenWidth - width - margin));
+}

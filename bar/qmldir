@@ -10,3 +10,6 @@ TrayItem 1.0 TrayItem.qml
 Network 1.0 Network.qml
 Cpu 1.0 Cpu.qml
 Power 1.0 Power.qml
+BarPopup 1.0 BarPopup.qml
+PopupLayer 1.0 PopupLayer.qml
+singleton Popups 1.0 Popups.qml

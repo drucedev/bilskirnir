@@ -73,6 +73,8 @@ test("clock, audio, and tray components handle click and scroll signals under a 
         LANGUAGE: "de_DE",
     }));
 
+test("popup cards open on their output, take focus, and stay on screen", () => componentTest("popups.qml"));
+
 test("Niri adapter subscribes, focuses on a separate socket, and reconnects", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "quickshell-niri-test-"));
     const socketPath = path.join(dir, "niri.sock");
@@ -242,4 +244,22 @@ test("network tooltip reports Wi-Fi radio state", () => {
     assert.equal(logic.networkTooltip("", "", "off", radio(false)), "Wi-Fi off");
     assert.equal(logic.networkTooltip("", "", "off", radio(true, false)), "Wi-Fi blocked by hardware switch");
     assert.equal(logic.networkTooltip("", "", "disconnected", radio(true)), "Disconnected");
+});
+
+test("popups follow the focused output when it has a bar", () => {
+    assert.equal(
+        logic.focusedOutput([workspace(1, "DP-5", 1), workspace(2, "HDMI-A-5", 1, { is_focused: true })]),
+        "HDMI-A-5",
+    );
+    assert.equal(logic.focusedOutput([]), "");
+    assert.equal(logic.popupOutput("HDMI-A-5", ["DP-5", "HDMI-A-5"]), "HDMI-A-5");
+    assert.equal(logic.popupOutput("HDMI-A-5", ["DP-5"]), "DP-5");
+    assert.equal(logic.popupOutput("", ["DP-5"]), "DP-5");
+    assert.equal(logic.popupOutput("DP-5", []), "");
+});
+
+test("popups centre under their button and stay on screen", () => {
+    assert.equal(logic.popupX(500, 200, 1000, 8), 400);
+    assert.equal(logic.popupX(990, 200, 1000, 8), 792);
+    assert.equal(logic.popupX(10, 200, 1000, 8), 8);
 });
