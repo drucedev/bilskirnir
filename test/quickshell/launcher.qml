@@ -10,8 +10,8 @@ ShellRoot {
 
   // DesktopEntry stand-ins; QML objects cannot declare an `id` property.
   readonly property var apps: [app("steam", "Steam", "", ["steam"], false), app("brave-browser", "Brave Web Browser", "Web Browser", ["brave"], false), app("btop", "btop++", "System Monitor", ["btop"], true), app("broken", "Broken", "", [], false), app("hidden", "Hidden", "", ["hidden"], false, true)]
+  property bool countsSaved: false
   property var executed: []
-  property bool seedSaved: false
   property int step: 0
 
   function app(id: string, name: string, genericName: string, command: var, terminal: bool, noDisplay: bool): var {
@@ -59,7 +59,7 @@ ShellRoot {
     Qt.quit();
     return true;
   }
-  function seeded(): bool {
+  function loaded(): bool {
     if (launcher.counts.steam !== 5)
       return false;
     Bar.Popups.toggle("TEST-1", "launcher", true);
@@ -97,13 +97,12 @@ ShellRoot {
   function start(): bool {
     if (!Bar.Popups.names.includes("launcher") || Bar.Popups.outputsFor("launcher").join(",") !== "TEST-1")
       throw new Error("the launcher declares its name and output");
-    writer.setText("steam.desktop|5\n");
+    writer.setText("steam|5\n");
     return true;
   }
   function written(): bool {
-    if (!seedSaved)
+    if (!countsSaved)
       return false;
-    launcher.seedPath = Quickshell.shellPath("fuzzel");
     launcher.countsPath = Quickshell.shellPath("launches");
     return true;
   }
@@ -121,7 +120,7 @@ ShellRoot {
 
     onTriggered: {
       try {
-        if ([shell.start, shell.written, shell.seeded, shell.launched][shell.step]()) {
+        if ([shell.start, shell.written, shell.loaded, shell.launched][shell.step]()) {
           shell.step++;
           tries = 0;
         } else if (++tries > 60) {
@@ -136,10 +135,10 @@ ShellRoot {
   FileView {
     id: writer
 
-    path: Quickshell.shellPath("fuzzel")
+    path: Quickshell.shellPath("launches")
     printErrors: false
 
-    onSaved: shell.seedSaved = true
+    onSaved: shell.countsSaved = true
   }
   FileView {
     id: reader
@@ -162,7 +161,6 @@ ShellRoot {
         countsPath: ""
         execute: command => shell.executed = shell.executed.concat([command])
         output: "TEST-1"
-        seedPath: ""
       }
     }
   }

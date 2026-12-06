@@ -60,12 +60,12 @@ ShellRoot {
       service: niri
     }
   }
-  // Outputs without a bar still get the launcher, so it follows focus.
+  // Outputs without a bar still get the key-binding popups, so they follow focus.
   Variants {
     model: Quickshell.screens.filter(screen => !Logic.showsBar(screen.name, root.outputs))
 
     PopupLayer {
-      id: launcherLayer
+      id: keyLayer
 
       required property var modelData
 
@@ -74,7 +74,10 @@ ShellRoot {
       screen: modelData
 
       Launcher {
-        output: launcherLayer.modelData.name
+        output: keyLayer.modelData.name
+      }
+      WallpaperMenu {
+        output: keyLayer.modelData.name
       }
     }
   }

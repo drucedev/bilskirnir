@@ -514,7 +514,7 @@ export function fuzzyScore(query: string, text: string): number {
     return Math.max(best, best > 0 ? 1 : 0);
 }
 
-// Names count fully; other fields, like Fuzzel's filename and generic name, less.
+// Names count fully; generic names, desktop IDs, and keywords less.
 function appScore(term: string, entry: AppEntry): number {
     let score = fuzzyScore(term, entry.name);
     const others = [entry.genericName, entry.id].concat(entry.keywords);
@@ -552,7 +552,7 @@ export function launcherResults(entries: ArrayLike<AppEntry | null>, query: stri
     return scored.map((entry) => entry.row);
 }
 
-/** Reads Fuzzel's cache format, `id[.desktop]|count` per line. */
+/** Reads `id|count` lines; a `.desktop` suffix on the id is dropped. */
 export function parseLaunchCounts(text: string): LaunchCounts {
     const counts: LaunchCounts = {};
     for (const line of text.split("\n")) {
@@ -575,7 +575,7 @@ export function countLaunch(counts: LaunchCounts, id: string): LaunchCounts {
     return next;
 }
 
-/** The terminal for Terminal=true entries, as in Fuzzel's config. */
+/** The terminal for Terminal=true entries. */
 export const terminal: readonly string[] = ["ghostty", "-e"];
 
 /**
@@ -588,4 +588,38 @@ export function launchCommand(command: readonly string[], workingDirectory: stri
         ? ["sh", "-c", 'cd "$1" && shift && exec "$@"', "sh", workingDirectory].concat(argv)
         : argv;
     return ["niri", "msg", "action", "spawn", "--"].concat(run);
+}
+
+/** Image paths relative to the wallpaper directory, from `find -printf '%P\\n'`, sorted. */
+export function wallpaperFiles(text: string): string[] {
+    return text
+        .split("\n")
+        .filter((line) => /\.(jpe?g|png|webp|gif)$/i.test(line))
+        .sort();
+}
+
+/** The images `awww query` reports on any output. */
+export function awwwImages(text: string): string[] {
+    const images: string[] = [];
+    for (const line of text.split("\n")) {
+        const match = /currently displaying: image: (.+)$/.exec(line);
+        if (match && !images.includes(match[1])) images.push(match[1]);
+    }
+    return images;
+}
+
+/**
+ * Moves a grid selection: horizontal steps wrap through the whole list,
+ * vertical steps move a row and stop at the edges.
+ */
+export function gridStep(index: number, dx: number, dy: number, count: number, columns: number): number {
+    if (count === 0) return 0;
+    if (dx !== 0) return (index + dx + count) % count;
+    const next = index + dy * columns;
+    return next >= 0 && next < count ? next : index;
+}
+
+/** A file:// URL for an absolute path, with every path segment encoded. */
+export function fileUrl(path: string): string {
+    return `file://${path.split("/").map(encodeURIComponent).join("/")}`;
 }

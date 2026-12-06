@@ -8,7 +8,7 @@ import "BarLogic.mjs" as Logic
 
 // The app launcher, opened centred by a key binding. Typing filters desktop
 // entries fzf-style; Up/Down, Tab/Shift+Tab, or Ctrl+N/P/J/K move; Enter
-// launches. Launch counts rank results and start out from Fuzzel's history.
+// launches. Launch counts rank results.
 BarPopup {
   id: root
 
@@ -16,7 +16,7 @@ BarPopup {
   // ObjectModel untyped, so qmllint cannot see `values`.
   property var apps: DesktopEntries.applications.values // qmllint disable missing-property
   property var counts: ({})
-  // Where launch counts are kept, in Fuzzel's `id|count` format.
+  // Where launch counts are kept, one `id|count` per line.
   property string countsPath: Quickshell.statePath("launches")
   property int current: 0
   // Runs a command; a test replaces it.
@@ -25,8 +25,6 @@ BarPopup {
   // not when rows rebuild under a resting pointer while typing.
   property point pointer: Qt.point(-1, -1)
   readonly property var results: Logic.launcherResults(apps, search.text, counts)
-  // Fuzzel's launch history, read when there are no counts yet.
-  property string seedPath: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/fuzzel"
 
   function launch(index: int): void {
     const row = results[index];
@@ -74,17 +72,6 @@ BarPopup {
     watchChanges: true
 
     onFileChanged: reload()
-    onLoadFailed: error => {
-      if (error === FileViewError.FileNotFound)
-        seed.path = root.seedPath;
-    }
-    onLoaded: root.counts = Logic.parseLaunchCounts(text())
-  }
-  FileView {
-    id: seed
-
-    printErrors: false
-
     onLoaded: root.counts = Logic.parseLaunchCounts(text())
   }
   Column {

@@ -75,6 +75,9 @@ PanelWindow {
     Launcher {
       output: root.modelData.name
     }
+    WallpaperMenu {
+      output: root.modelData.name
+    }
     NetworkMenu {
       anchorItem: network
       output: root.modelData.name

@@ -5,7 +5,8 @@ a 36px top bar on every output (or those listed in `local.json`), Catppuccin Moc
 background opacity, and JetBrainsMono Nerd Font. It requires Quickshell 0.3.x
 with Networking, PipeWire, and SystemTray support and Qt 6.8+ for windowed
 popups (provided by NixOS here), NetworkManager's `nmcli`, Ghostty/btop, `niri msg` (launcher and power menu),
-and, for the power menu, `swaylock` and `systemctl`.
+`find` and `awww` (wallpaper picker), and, for the power menu, `swaylock` and
+`systemctl`.
 
 - Left: Niri workspaces from all outputs, ordered by output and workspace index;
   click to focus by stable ID. Named workspaces show a fixed icon; other workspaces
@@ -52,7 +53,7 @@ and, for the power menu, `swaylock` and `systemctl`.
   `qs -c bilskirnir ipc call popup toggle power`, which opens it centred.
 
 Launcher: Niri's Alt + Space runs `qs -c bilskirnir ipc call popup toggle
-launcher`, replacing Fuzzel. It opens centred on the focused output, also one
+launcher`. It opens centred on the focused output, also one
 without a bar, and lists visible desktop entries with icons and generic names.
 Typing filters them fzf-style over name, generic name, desktop ID, and keywords;
 space-separated terms must all match. Results rank by match, then launch count,
@@ -61,8 +62,16 @@ or Ctrl+N/P/J/K move, Enter or a click launches, and Esc closes. Apps start
 through `niri msg action spawn`, so they get Niri's environment instead of the
 Nix-wrapped Quickshell's and their own systemd scope; Terminal=true entries run
 in `ghostty -e`. Launch counts live in Quickshell's state directory for this
-shell (`launches`, Fuzzel's `id|count` format) and start from Fuzzel's
-`~/.cache/fuzzel` history when that file does not exist yet.
+shell (`launches`, one `id|count` per line).
+
+Wallpaper picker: Niri's Super + Alt + W runs `qs -c bilskirnir ipc call popup
+toggle wallpaper`. It opens centred on the focused output, like the launcher, and
+shows a three-column thumbnail grid of the JPEG, PNG, WebP, and GIF images under
+`~/Pictures/walls` (subdirectories included, sorted by path), listed with `find`
+on each open. The image `awww query` reports is checked and selected first; the
+grid scrolls past three rows. Arrows or hjkl move (sideways wraps), Tab and
+Shift+Tab step, and Enter, Space, or a click runs `awww img` on it for every
+output and closes the picker.
 
 Popups open under their bar button, one at a time. While one is open, a
 transparent popup layer covers every output (below the bar where there is one):

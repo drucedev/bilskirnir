@@ -14,6 +14,7 @@ BarPopup 1.0 BarPopup.qml
 PopupLayer 1.0 PopupLayer.qml
 singleton Popups 1.0 Popups.qml
 Launcher 1.0 Launcher.qml
+WallpaperMenu 1.0 WallpaperMenu.qml
 NetworkMenu 1.0 NetworkMenu.qml
 PowerMenu 1.0 PowerMenu.qml
 AudioMenu 1.0 AudioMenu.qml

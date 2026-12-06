@@ -32,6 +32,10 @@ _Avoid_: panel, menu (for the card itself), dropdown
 The `launcher` popup that finds and starts desktop entries; a key binding opens it.
 _Avoid_: app menu, Fuzzel (the launcher it replaced)
 
+**Wallpaper picker**:
+The `wallpaper` popup that sets the wallpaper from a thumbnail grid; a key binding opens it.
+_Avoid_: wallpaper menu, wallpaper-pick (the Fuzzel script it replaced)
+
 **Popup layer**:
 The transparent overlay on each output while a popup is open; it closes the popup on outside clicks and takes the keyboard.
 _Avoid_: backdrop, scrim

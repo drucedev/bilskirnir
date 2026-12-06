@@ -4,7 +4,7 @@ import Quickshell.Wayland
 import "../common"
 
 // Transparent overlay on one output, shown on every output while any popup is
-// open; outputs without a bar get one holding only the launcher. A click below
+// open; outputs without a bar get one holding only key-binding popups. A click below
 // the bar (anywhere without one) on any output closes the popup; the bar
 // strip is left out of the input region, so bar buttons keep working and can
 // switch popups. The output showing the popup takes the keyboard, so Esc and

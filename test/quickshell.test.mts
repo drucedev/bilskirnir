@@ -77,6 +77,7 @@ test("popup cards open on their output, take focus, and stay on screen", () => c
 
 test("audio menu sets volume, mutes, and picks devices", () => componentTest("audio.qml"));
 test("launcher filters apps, launches through niri, and counts launches", () => componentTest("launcher.qml"));
+test("wallpaper menu lists images, marks the current one, and applies with awww", () => componentTest("wallpaper.qml"));
 test("network menu switches Wi-Fi, joins, asks for passwords, and forgets", () => componentTest("network.qml"));
 test("power menu runs lock at once and confirms restart and power off", () => componentTest("power.qml"));
 
@@ -330,7 +331,7 @@ test("launcher results rank by match, then launches, then name", () => {
     });
 });
 
-test("launch counts round-trip in Fuzzel's format", () => {
+test("launch counts round-trip as id|count lines", () => {
     const counts = logic.countLaunch(logic.countLaunch({ zed: 1 }, "steam"), "zed");
     assert.deepEqual(counts, { zed: 2, steam: 1 });
     assert.equal(logic.formatLaunchCounts(counts), "steam|1\nzed|2\n");
@@ -351,6 +352,31 @@ test("apps launch through Niri, in a terminal or directory when asked", () => {
     ]);
     const inDir = logic.launchCommand(["make", "run"], "/tmp/my dir", false);
     assert.deepEqual(inDir.slice(5), ["sh", "-c", 'cd "$1" && shift && exec "$@"', "sh", "/tmp/my dir", "make", "run"]);
+});
+
+test("wallpapers list images and the ones awww shows", () => {
+    assert.deepEqual(logic.wallpaperFiles("nix2.png\nnotes.txt\n\nart/b c.JPG\nanime.webp\n"), [
+        "anime.webp",
+        "art/b c.JPG",
+        "nix2.png",
+    ]);
+    const query = [
+        ": HDMI-A-5: 1440x2560, scale: 1.5, currently displaying: image: /w/a b.png",
+        ": DP-5: 2560x1440, scale: 1, currently displaying: image: /w/a b.png",
+        ": DP-6: 1920x1080, scale: 1, currently displaying: color: 000000",
+    ].join("\n");
+    assert.deepEqual(logic.awwwImages(query), ["/w/a b.png"]);
+    assert.equal(logic.fileUrl("/w/a b#1?.png"), "file:///w/a%20b%231%3F.png");
+});
+
+test("grid steps wrap sideways and stop at the top and bottom", () => {
+    assert.equal(logic.gridStep(3, 1, 0, 4, 3), 0);
+    assert.equal(logic.gridStep(0, -1, 0, 4, 3), 3);
+    assert.equal(logic.gridStep(1, 0, 1, 4, 3), 1);
+    assert.equal(logic.gridStep(0, 0, 1, 4, 3), 3);
+    assert.equal(logic.gridStep(3, 0, -1, 4, 3), 0);
+    assert.equal(logic.gridStep(0, 0, -1, 4, 3), 0);
+    assert.equal(logic.gridStep(0, 1, 0, 0, 3), 0);
 });
 
 test("network tooltip reports Wi-Fi radio state", () => {
