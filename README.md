@@ -48,7 +48,7 @@ falls back to every output.
 ```sh
 direnv allow   # or: nix develop
 make build     # compile TypeScript logic (*.mts) to the *.mjs QML runs
-make watch     # rebuild on save while the live bar reloads
+make watch     # rebuild on save; restart the live bar to load new logic
 make check     # lint, type-check, and verify formatting without editing files
 make fmt       # apply QML, shell, and TypeScript formatting
 make test      # build, then run the Node and offscreen Quickshell tests
@@ -58,6 +58,9 @@ Logic, tests, and scripts are TypeScript (`.mts`). QML imports the compiled
 `.mjs` beside each source; it is committed because the checkout is the live
 config, and `make check` fails when it is out of date. Node runs tests and
 scripts directly. The QML build targets ES2017, the library Qt's engine provides.
+The live bar reloads edited QML but keeps the `.mjs` it first loaded, so restart
+it after logic changes: stop the `quickshell` process, then run
+`niri msg action spawn -- qs --no-duplicate -c bilskirnir`.
 
 `make lint` and `make fmt-check` run the two static checks separately. Qt's
 `qmlformat`, `qmllint`, and `qmlls`, TypeScript, Biome, ShellCheck, and shfmt

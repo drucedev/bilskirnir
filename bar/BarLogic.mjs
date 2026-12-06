@@ -88,6 +88,46 @@ export function networkAddress(text) {
     const address = (_a = addresses.find((line) => /^\d+\./.test(line))) !== null && _a !== void 0 ? _a : addresses[0];
     return address ? address.split("/")[0] : "No IP address";
 }
+/**
+ * Named networks, connected first, then saved ones, then by signal and name.
+ * open and enterprise are WifiSecurityType values: no password, and 802.1X
+ * logins the popup cannot ask for.
+ */
+export function wifiRows(networks, open, enterprise) {
+    const rows = [];
+    for (let i = 0; i < networks.length; i++) {
+        const network = networks[i];
+        if (!(network === null || network === void 0 ? void 0 : network.name))
+            continue;
+        rows.push({
+            name: network.name,
+            signal: network.signalStrength,
+            connected: network.connected,
+            known: network.known,
+            busy: network.stateChanging,
+            secure: !open.includes(network.security),
+            enterprise: enterprise.includes(network.security),
+        });
+    }
+    const rank = (row) => (row.connected ? 0 : row.known ? 1 : 2);
+    return rows.sort((a, b) => rank(a) - rank(b) || b.signal - a.signal || a.name.localeCompare(b.name));
+}
+export function wifiNetwork(name, networks) {
+    for (let i = 0; i < networks.length; i++) {
+        const network = networks[i];
+        if (network && name !== "" && network.name === name)
+            return network;
+    }
+    return null;
+}
+/** What activating a network row does. */
+export function wifiAction(row) {
+    if (row.connected)
+        return "disconnect";
+    if (row.known || !row.secure)
+        return "connect";
+    return row.enterprise ? "unsupported" : "password";
+}
 export function cpuSample(text) {
     const sample = {};
     for (const line of text.trim().split("\n")) {

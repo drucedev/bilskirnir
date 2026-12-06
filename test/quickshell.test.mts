@@ -76,6 +76,7 @@ test("clock, audio, and tray components handle click and scroll signals under a 
 test("popup cards open on their output, take focus, and stay on screen", () => componentTest("popups.qml"));
 
 test("audio menu sets volume, mutes, and picks devices", () => componentTest("audio.qml"));
+test("network menu switches Wi-Fi, joins, asks for passwords, and forgets", () => componentTest("network.qml"));
 test("power menu runs lock at once and confirms restart and power off", () => componentTest("power.qml"));
 
 test("Niri adapter subscribes, focuses on a separate socket, and reconnects", async () => {
@@ -240,6 +241,47 @@ test("network icon distinguishes Wi-Fi off from disconnected", () => {
     assert.equal(logic.networkIcon("off", 0), "󰤭");
     assert.equal(logic.networkIcon("disconnected", 0), "󰤮");
     assert.equal(logic.networkIcon("wired", 0), "󰈀");
+});
+
+test("Wi-Fi rows lead with the connected and saved networks", () => {
+    const net = (name: string, signalStrength: number, extra: Partial<logic.WifiNetworkLike> = {}) => ({
+        name,
+        signalStrength,
+        connected: false,
+        known: false,
+        stateChanging: false,
+        security: 3,
+        ...extra,
+    });
+    const open = [10];
+    const enterprise = [2];
+    const rows = logic.wifiRows(
+        [
+            net("strong", 0.9),
+            null,
+            net("", 1),
+            net("cafe", 0.5, { security: 10 }),
+            net("saved", 0.2, { known: true }),
+            net("home", 0.6, { connected: true }),
+            net("office", 0.5, { security: 2 }),
+        ],
+        open,
+        enterprise,
+    );
+    assert.deepEqual(
+        rows.map((row) => row.name),
+        ["home", "saved", "strong", "cafe", "office"],
+    );
+    assert.deepEqual(
+        rows.map((row) => logic.wifiAction(row)),
+        ["disconnect", "connect", "password", "connect", "unsupported"],
+    );
+    assert.equal(rows[3].secure, false);
+    assert.equal(rows[4].enterprise, true);
+    const objects = [net("a", 1), net("b", 1)];
+    assert.equal(logic.wifiNetwork("b", objects), objects[1]);
+    assert.equal(logic.wifiNetwork("", objects), null);
+    assert.equal(logic.wifiNetwork("gone", objects), null);
 });
 
 test("network tooltip reports Wi-Fi radio state", () => {

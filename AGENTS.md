@@ -16,6 +16,10 @@ Keep the root for entry points and tooling config only.
   imports the committed, compiled `BarLogic.mjs` (`make build`). The QML engine
   has only the ES2017 library and no object spread; `tsconfig.build.json`
   enforces this. QML is tested offscreen through fixtures in `test/quickshell/`.
+- The live bar reloads QML but keeps the `.mjs` it first loaded. After logic
+  changes, kill the `quickshell` process and start it through the compositor
+  (`niri msg action spawn -- qs --no-duplicate -c bilskirnir`) so it outlives
+  your session.
 - Bar behaviour and live-check gaps: `docs/bar.md`. Vocabulary: `docs/GLOSSARY.md`.
 
 ## Checks

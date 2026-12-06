@@ -158,6 +158,72 @@ export function networkAddress(text: string): string {
     return address ? address.split("/")[0] : "No IP address";
 }
 
+/** The fields of a Quickshell WifiNetwork the network popup uses. */
+export interface WifiNetworkLike {
+    name: string;
+    signalStrength: number;
+    connected: boolean;
+    known: boolean;
+    stateChanging: boolean;
+    security: number;
+}
+
+/** A primitive snapshot of a Wi-Fi network; QML looks the object up by name. */
+export interface WifiRow {
+    name: string;
+    signal: number;
+    connected: boolean;
+    known: boolean;
+    busy: boolean;
+    secure: boolean;
+    enterprise: boolean;
+}
+
+export type WifiAction = "disconnect" | "connect" | "password" | "unsupported";
+
+/**
+ * Named networks, connected first, then saved ones, then by signal and name.
+ * open and enterprise are WifiSecurityType values: no password, and 802.1X
+ * logins the popup cannot ask for.
+ */
+export function wifiRows(
+    networks: ArrayLike<WifiNetworkLike | null>,
+    open: readonly number[],
+    enterprise: readonly number[],
+): WifiRow[] {
+    const rows: WifiRow[] = [];
+    for (let i = 0; i < networks.length; i++) {
+        const network = networks[i];
+        if (!network?.name) continue;
+        rows.push({
+            name: network.name,
+            signal: network.signalStrength,
+            connected: network.connected,
+            known: network.known,
+            busy: network.stateChanging,
+            secure: !open.includes(network.security),
+            enterprise: enterprise.includes(network.security),
+        });
+    }
+    const rank = (row: WifiRow) => (row.connected ? 0 : row.known ? 1 : 2);
+    return rows.sort((a, b) => rank(a) - rank(b) || b.signal - a.signal || a.name.localeCompare(b.name));
+}
+
+export function wifiNetwork<T extends WifiNetworkLike>(name: string, networks: ArrayLike<T | null>): T | null {
+    for (let i = 0; i < networks.length; i++) {
+        const network = networks[i];
+        if (network && name !== "" && network.name === name) return network;
+    }
+    return null;
+}
+
+/** What activating a network row does. */
+export function wifiAction(row: WifiRow): WifiAction {
+    if (row.connected) return "disconnect";
+    if (row.known || !row.secure) return "connect";
+    return row.enterprise ? "unsupported" : "password";
+}
+
 export function cpuSample(text: string): CpuSample {
     const sample: CpuSample = {};
     for (const line of text.trim().split("\n")) {

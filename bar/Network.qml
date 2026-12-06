@@ -4,6 +4,7 @@ import Quickshell.Networking
 import "../common"
 import "BarLogic.mjs" as Logic
 
+// Left click opens the Wi-Fi popup (NetworkMenu); hover shows the address.
 BarButton {
   id: root
 
@@ -13,6 +14,7 @@ BarButton {
   property var devices: Networking.devices.values // qmllint disable missing-property
   property int generation: 0
   readonly property string kind: device ? (device.type === DeviceType.Wired ? "wired" : "wifi") : !radio.enabled || !radio.hardware ? "off" : "disconnected"
+  required property string output
   property string queriedInterface: ""
   property int queryGeneration: 0
   readonly property var radio: ({
@@ -37,13 +39,13 @@ BarButton {
     query.running = true;
   }
 
-  foreground: kind === "off" ? Style.red : Style.text
+  foreground: kind === "off" ? Style.red : Popups.isOpen(output, "network") ? Style.accent : Style.text
   text: Logic.networkIcon(kind, wifi ? wifi.signalStrength : 0)
   tooltip: Logic.networkTooltip(device ? device.name : "", address, kind, radio)
 
   onClicked: button => {
-    if (button === Qt.LeftButton && radio.hardware)
-      Networking.wifiEnabled = !radio.enabled;
+    if (button === Qt.LeftButton)
+      Popups.toggle(output, "network", false);
   }
   onDeviceChanged: {
     generation++;
@@ -60,12 +62,12 @@ BarButton {
     id: query
 
     stdout: StdioCollector {
-      id: output
+      id: addresses
     }
 
     onExited: (code, status) => {
       if (root.device && root.device.name === root.queriedInterface && root.generation === root.queryGeneration) {
-        root.address = code === 0 ? Logic.networkAddress(output.text) : "IP address unavailable";
+        root.address = code === 0 ? Logic.networkAddress(addresses.text) : "IP address unavailable";
       }
       if (code !== 0)
         console.warn("nmcli address query failed with exit code " + code);

@@ -51,6 +51,9 @@ PanelWindow {
     Tray {
     }
     Network {
+      id: network
+
+      output: root.modelData.name
     }
     Audio {
       id: audio
@@ -69,6 +72,10 @@ PanelWindow {
     output: root.modelData.name
     screen: root.modelData
 
+    NetworkMenu {
+      anchorItem: network
+      output: root.modelData.name
+    }
     AudioMenu {
       anchorItem: audio
       output: root.modelData.name
