@@ -75,6 +75,7 @@ test("clock, audio, and tray components handle click and scroll signals under a 
 
 test("popup cards open on their output, take focus, and stay on screen", () => componentTest("popups.qml"));
 
+test("audio menu sets volume, mutes, and picks devices", () => componentTest("audio.qml"));
 test("power menu runs lock at once and confirms restart and power off", () => componentTest("power.qml"));
 
 test("Niri adapter subscribes, focuses on a separate socket, and reconnects", async () => {
@@ -153,6 +154,13 @@ test("workspace snapshots replace state and sort across outputs", () => {
     assert.deepEqual(ids(state), [1, 2, 7]);
     const replaced = logic.workspaceEvent(state, { WorkspacesChanged: { workspaces: [workspace(7, "HDMI-A-5", 1)] } });
     assert.deepEqual(ids(replaced), [7]);
+});
+
+test("workspace icons use named marks, then numbers, then a fallback", () => {
+    assert.equal(logic.workspaceIcon(workspace(1, "DP-5", 1, { name: "terminal" })), "\uf120");
+    assert.equal(logic.workspaceIcon(workspace(2, "DP-5", 2, { name: "code" })), "\uf121");
+    assert.equal(logic.workspaceIcon(workspace(3, "DP-5", 3)), "3");
+    assert.equal(logic.workspaceIcon(workspace(12, "DP-5", 12)), "\uf192");
 });
 
 test("workspace activation is per output and focus is global", () => {
@@ -264,6 +272,60 @@ test("popups centre under their button and stay on screen", () => {
     assert.equal(logic.popupX(500, 200, 1000, 8), 400);
     assert.equal(logic.popupX(990, 200, 1000, 8), 792);
     assert.equal(logic.popupX(10, 200, 1000, 8), 8);
+});
+
+test("volume steps clamp, avoid float drift, and wheel notches carry over", () => {
+    assert.equal(logic.stepVolume(0.5, 1), 0.55);
+    assert.equal(logic.stepVolume(0.55, -2), 0.45);
+    assert.equal(logic.stepVolume(0.99, 1), 1);
+    assert.equal(logic.stepVolume(0.01, -1), 0);
+    assert.deepEqual(logic.wheelSteps(0, 60), { steps: 0, remainder: 60 });
+    assert.deepEqual(logic.wheelSteps(60, 60), { steps: 1, remainder: 0 });
+    assert.deepEqual(logic.wheelSteps(0, -250), { steps: -2, remainder: -10 });
+    assert.equal(logic.micIcon(true), "\uf131");
+    assert.equal(logic.micIcon(false), "\uf130");
+    assert.deepEqual(
+        [logic.audioIcon(0.2, false, false), logic.audioIcon(0.5, false, false), logic.audioIcon(1, false, false)],
+        ["\uf026", "\uf027", "\uf028"],
+    );
+    assert.equal(logic.audioIcon(0.5, true, true), "\uf026");
+    assert.equal(logic.audioIcon(0.5, false, true), "\uf025");
+});
+
+test("audio rows list output then input devices without streams or silent nodes", () => {
+    const node = (id: number, name: string, isSink: boolean, extra: Partial<logic.AudioNode> = {}) => ({
+        id,
+        name,
+        description: `${name} description`,
+        nickname: "",
+        isSink,
+        isStream: false,
+        audio: {},
+        ...extra,
+    });
+    const nodes = [
+        node(56, "yeti-out", true, { nickname: "Yeti X" }),
+        node(55, "hdmi", true, { nickname: "DELL U2720Q" }),
+        node(57, "yeti-in", false, { nickname: "Yeti X" }),
+        node(83, "player", true, { isStream: true }),
+        node(31, "Dummy-Driver", false, { audio: null }),
+        node(60, "plain", false),
+    ];
+    const rows = logic.audioRows(nodes);
+    assert.deepEqual(
+        rows.map((row) => [row.section, row.header, row.id, row.label]),
+        [
+            ["output", "Output", -1, "Output"],
+            ["output", "", 55, "DELL U2720Q"],
+            ["output", "", 56, "Yeti X"],
+            ["input", "Input", -1, "Input"],
+            ["input", "", 60, "plain description"],
+            ["input", "", 57, "Yeti X"],
+        ],
+    );
+    assert.equal(logic.audioRowNode(rows[2], nodes), nodes[0]);
+    assert.equal(logic.audioRowNode({ ...rows[2], name: "reused-id" }, nodes), null);
+    assert.equal(logic.audioRows([]).length, 2);
 });
 
 test("power actions confirm destructive commands and offer firmware setup on Alt", () => {

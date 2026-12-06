@@ -53,6 +53,9 @@ PanelWindow {
     Network {
     }
     Audio {
+      id: audio
+
+      output: root.modelData.name
     }
     Cpu {
     }
@@ -66,6 +69,10 @@ PanelWindow {
     output: root.modelData.name
     screen: root.modelData
 
+    AudioMenu {
+      anchorItem: audio
+      output: root.modelData.name
+    }
     PowerMenu {
       anchorItem: power
       output: root.modelData.name

@@ -20,37 +20,43 @@ ShellRoot {
       if (clock.alternate)
         throw new Error("clock must toggle back");
       audio.clicked(Qt.LeftButton);
-      if (!output.muted || microphone.muted)
+      if (!Bar.Popups.isOpen("TEST-1", "audio") || speaker.muted)
+        throw new Error("left click opens the audio popup");
+      audio.clicked(Qt.LeftButton);
+      if (Bar.Popups.name !== "")
+        throw new Error("left click closes the audio popup");
+      audio.clicked(Qt.MiddleButton);
+      if (!speaker.muted || microphone.muted)
         throw new Error("output mute");
       audio.clicked(Qt.RightButton);
       if (!microphone.muted)
         throw new Error("microphone mute");
       audio.scrolled(60, false);
-      if (output.volume !== 0.5)
+      if (speaker.volume !== 0.5)
         throw new Error("partial wheel step");
       audio.scrolled(60, false);
-      if (Math.abs(output.volume - 0.55) > 0.0001)
+      if (Math.abs(speaker.volume - 0.55) > 0.0001)
         throw new Error("5% scroll step");
       audio.scrolled(-240, false);
-      if (Math.abs(output.volume - 0.45) > 0.0001)
+      if (Math.abs(speaker.volume - 0.45) > 0.0001)
         throw new Error("negative scroll steps");
       audio.scrolled(120, true);
-      if (Math.abs(output.volume - 0.45) > 0.0001)
+      if (Math.abs(speaker.volume - 0.45) > 0.0001)
         throw new Error("horizontal volume scroll");
-      output.volume = 0.99;
+      speaker.volume = 0.99;
       audio.scrolled(120, false);
-      if (output.volume !== 1)
+      if (speaker.volume !== 1)
         throw new Error("volume upper bound");
-      output.volume = 0.01;
+      speaker.volume = 0.01;
       audio.scrolled(-120, false);
-      if (output.volume !== 0)
+      if (speaker.volume !== 0)
         throw new Error("volume lower bound");
       audio.sinkAudio = null;
       audio.sourceAudio = null;
-      audio.clicked(Qt.LeftButton);
+      audio.clicked(Qt.MiddleButton);
       audio.clicked(Qt.RightButton);
       audio.scrolled(120, false);
-      if (audio.tooltip !== "No audio output")
+      if (!audio.tooltip.startsWith("No audio output\n"))
         throw new Error("missing output handling");
 
       tray.clicked(Qt.LeftButton);
@@ -77,7 +83,7 @@ ShellRoot {
     id: clock
   }
   QtObject {
-    id: output
+    id: speaker
 
     property bool muted: false
     property real volume: 0.5
@@ -91,7 +97,8 @@ ShellRoot {
   Bar.Audio {
     id: audio
 
-    sinkAudio: output
+    output: "TEST-1"
+    sinkAudio: speaker
     sourceAudio: microphone
   }
   QtObject {

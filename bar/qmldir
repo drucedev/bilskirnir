@@ -14,3 +14,4 @@ BarPopup 1.0 BarPopup.qml
 PopupLayer 1.0 PopupLayer.qml
 singleton Popups 1.0 Popups.qml
 PowerMenu 1.0 PowerMenu.qml
+AudioMenu 1.0 AudioMenu.qml
