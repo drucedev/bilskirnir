@@ -4,7 +4,8 @@ import "../common"
 import "BarLogic.mjs" as Logic
 
 // Left click opens the audio popup (AudioMenu), middle click mutes output,
-// right click mutes the microphone, and scrolling changes output volume.
+// right click mutes the microphone, and scrolling changes output volume. A
+// muted microphone shows as a red badge.
 BarButton {
   id: root
 
@@ -16,9 +17,10 @@ BarButton {
   property var sourceAudio: source && source.ready ? source.audio : null
   property real wheelRemainder: 0
 
+  badge: sourceAudio && sourceAudio.muted ? Logic.micIcon(true) : ""
   foreground: sinkAudio && sinkAudio.muted ? Style.red : Popups.isOpen(output, "audio") ? Style.accent : Style.text
   text: Logic.audioIcon(sinkAudio ? sinkAudio.volume : 0, sinkAudio ? sinkAudio.muted : false, headphones)
-  tooltip: (sinkAudio ? "Volume: " + Math.round(sinkAudio.volume * 100) + "%" : "No audio output") + "\n\nMiddle-click: mute\nRight-click: mute microphone"
+  tooltip: (sinkAudio ? "Volume: " + Math.round(sinkAudio.volume * 100) + "%" : "No audio output") + (sourceAudio && sourceAudio.muted ? "\nMicrophone muted" : "") + "\n\nMiddle-click: mute\nRight-click: mute microphone"
 
   onClicked: button => {
     if (button === Qt.LeftButton) {

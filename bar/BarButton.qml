@@ -5,6 +5,9 @@ import "../common"
 Item {
   id: root
 
+  // Optional second glyph after the text, in its own colour, e.g. a state.
+  property alias badge: badgeLabel.text
+  property color badgeColor: Style.red
   property color foreground: Style.text
   readonly property bool hovered: mouse.containsMouse
   property alias text: label.text
@@ -16,18 +19,33 @@ Item {
   Accessible.name: tooltip || text
   Accessible.role: Accessible.Button
   implicitHeight: Style.barHeight
-  implicitWidth: Math.max(24, label.implicitWidth + 8)
+  implicitWidth: Math.max(24, content.implicitWidth + 8)
 
   Accessible.onPressAction: root.clicked(Qt.LeftButton)
 
-  Text {
-    id: label
+  Row {
+    id: content
 
     anchors.centerIn: parent
-    color: root.foreground
-    font.family: Style.fontFamily
-    font.pixelSize: Style.fontSize
-    textFormat: Text.PlainText
+    spacing: 6
+
+    Text {
+      id: label
+
+      color: root.foreground
+      font.family: Style.fontFamily
+      font.pixelSize: Style.fontSize
+      textFormat: Text.PlainText
+    }
+    Text {
+      id: badgeLabel
+
+      color: root.badgeColor
+      font.family: Style.fontFamily
+      font.pixelSize: Style.fontSize
+      textFormat: Text.PlainText
+      visible: text !== ""
+    }
   }
   MouseArea {
     id: mouse

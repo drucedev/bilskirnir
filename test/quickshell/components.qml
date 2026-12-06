@@ -28,9 +28,13 @@ ShellRoot {
       audio.clicked(Qt.MiddleButton);
       if (!speaker.muted || microphone.muted)
         throw new Error("output mute");
+      if (audio.badge !== "")
+        throw new Error("no badge while the microphone is live");
       audio.clicked(Qt.RightButton);
       if (!microphone.muted)
         throw new Error("microphone mute");
+      if (audio.badge !== "\uf131" || !audio.tooltip.includes("\nMicrophone muted\n"))
+        throw new Error("muted microphone shows a badge and tooltip line");
       audio.scrolled(60, false);
       if (speaker.volume !== 0.5)
         throw new Error("partial wheel step");
