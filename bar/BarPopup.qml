@@ -47,7 +47,6 @@ FocusScope {
     border.color: Style.surface
     border.width: 1
     color: Style.base
-    radius: 10
   }
   // Clicks on the card must not fall through to the layer's dismiss area.
   MouseArea {

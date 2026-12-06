@@ -9,7 +9,8 @@ Keep the root for entry points and tooling config only.
 
 - One user setting: optional, gitignored `local.json` (`outputs`). Add settings
   only for a real per-machine need.
-- Catppuccin Mocha colours live in `common/Style.qml`.
+- Catppuccin Mocha colours live in `common/Style.qml`. Corners are always sharp:
+  no `radius`.
 - Pure logic goes in TypeScript `bar/BarLogic.mts` and is tested from Node; QML
   imports the committed, compiled `BarLogic.mjs` (`make build`). The QML engine
   has only the ES2017 library and no object spread; `tsconfig.build.json`

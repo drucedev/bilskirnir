@@ -103,7 +103,6 @@ BarPopup {
           Accessible.role: Accessible.MenuItem
           color: root.current === index ? Style.surface : "transparent"
           implicitHeight: 34
-          radius: 6
           width: rows.width
 
           Accessible.onPressAction: root.activate(index, root.alt)
