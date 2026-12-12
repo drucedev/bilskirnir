@@ -338,20 +338,18 @@ test("launch counts round-trip as id|count lines", () => {
     assert.deepEqual(logic.parseLaunchCounts(logic.formatLaunchCounts(counts)), counts);
 });
 
-test("apps launch through Niri, in a terminal or directory when asked", () => {
-    assert.deepEqual(logic.launchCommand(["steam"], "", false), ["niri", "msg", "action", "spawn", "--", "steam"]);
-    assert.deepEqual(logic.launchCommand(["btop"], "", true), [
-        "niri",
-        "msg",
-        "action",
-        "spawn",
-        "--",
-        "ghostty",
-        "-e",
-        "btop",
-    ]);
-    const inDir = logic.launchCommand(["make", "run"], "/tmp/my dir", false);
-    assert.deepEqual(inDir.slice(5), ["sh", "-c", 'cd "$1" && shift && exec "$@"', "sh", "/tmp/my dir", "make", "run"]);
+test("apps launch through Niri under a shell that waits for them", () => {
+    const spawn = ["niri", "msg", "action", "spawn", "--"];
+    const wait = '"$@"; exit $?';
+    assert.deepEqual(logic.launchCommand(["steam"], "", false), spawn.concat(["sh", "-c", wait, "sh", "steam"]));
+    assert.deepEqual(
+        logic.launchCommand(["btop"], "", true),
+        spawn.concat(["sh", "-c", wait, "sh", "ghostty", "-e", "btop"]),
+    );
+    assert.deepEqual(
+        logic.launchCommand(["make", "run"], "/tmp/my dir", false),
+        spawn.concat(["sh", "-c", 'cd "$1" && shift && "$@"; exit $?', "sh", "/tmp/my dir", "make", "run"]),
+    );
 });
 
 test("wallpapers list images and the ones awww shows", () => {

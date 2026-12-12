@@ -76,7 +76,7 @@ ShellRoot {
     if (ids() !== "brave-browser" || launcher.current !== 0)
       throw new Error("typing filters and resets the selection: " + ids());
     launcher.launch(0);
-    if (Bar.Popups.name !== "" || shell.executed[0].join(" ") !== "niri msg action spawn -- brave")
+    if (Bar.Popups.name !== "" || shell.executed[0].join(" ") !== 'niri msg action spawn -- sh -c "$@"; exit $? sh brave')
       throw new Error("launching closes and spawns through niri: " + shell.executed);
     if (launcher.counts["brave-browser"] !== 1)
       throw new Error("launching counts");
@@ -90,7 +90,7 @@ ShellRoot {
       throw new Error("entries without a command and empty results do nothing");
     input().text = "monitor";
     launcher.launch(0);
-    if (shell.executed[1].slice(5).join(" ") !== "ghostty -e btop")
+    if (shell.executed[1].slice(9).join(" ") !== "ghostty -e btop")
       throw new Error("terminal apps run in Ghostty: " + shell.executed[1]);
     return true;
   }

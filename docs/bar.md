@@ -60,8 +60,10 @@ space-separated terms must all match. Results rank by match, then launch count,
 then name; an empty search lists the most launched first. Up/Down, Tab/Shift+Tab,
 or Ctrl+N/P/J/K move, Enter or a click launches, and Esc closes. Apps start
 through `niri msg action spawn`, so they get Niri's environment instead of the
-Nix-wrapped Quickshell's and their own systemd scope; Terminal=true entries run
-in `ghostty -e`. Launch counts live in Quickshell's state directory for this
+Nix-wrapped Quickshell's and their own systemd scope. A shell waits on each app,
+since Niri's spawn helper exits at once and would kill apps that die with their
+parent, such as Nix FHS wrappers using `bwrap --die-with-parent` (Discord).
+Terminal=true entries run in `ghostty -e`. Launch counts live in Quickshell's state directory for this
 shell (`launches`, one `id|count` per line).
 
 Wallpaper picker: Niri's Super + Alt + W runs `qs -c bilskirnir ipc call popup

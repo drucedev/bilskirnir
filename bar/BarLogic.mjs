@@ -443,14 +443,18 @@ export function countLaunch(counts, id) {
 export const terminal = ["ghostty", "-e"];
 /**
  * Starts a desktop entry through Niri, so the app gets Niri's environment, not
- * the Nix-wrapped Quickshell's, and its own systemd scope.
+ * the Nix-wrapped Quickshell's, and its own systemd scope. A shell stays as the
+ * app's parent: Niri's spawn helper exits right after the app starts, which
+ * kills apps that die with their parent, such as Nix FHS wrappers running
+ * `bwrap --die-with-parent` (Discord). `; exit $?` keeps the shell from
+ * exec'ing the app in its place.
  */
 export function launchCommand(command, workingDirectory, inTerminal) {
     const argv = (inTerminal ? terminal : []).concat(command);
     const run = workingDirectory
-        ? ["sh", "-c", 'cd "$1" && shift && exec "$@"', "sh", workingDirectory].concat(argv)
-        : argv;
-    return ["niri", "msg", "action", "spawn", "--"].concat(run);
+        ? ["sh", "-c", 'cd "$1" && shift && "$@"; exit $?', "sh", workingDirectory]
+        : ["sh", "-c", '"$@"; exit $?', "sh"];
+    return ["niri", "msg", "action", "spawn", "--"].concat(run, argv);
 }
 /** Image paths relative to the wallpaper directory, from `find -printf '%P\\n'`, sorted. */
 export function wallpaperFiles(text) {
