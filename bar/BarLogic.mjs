@@ -128,36 +128,6 @@ export function wifiAction(row) {
         return "connect";
     return row.enterprise ? "unsupported" : "password";
 }
-export function cpuSample(text) {
-    const sample = {};
-    for (const line of text.trim().split("\n")) {
-        const fields = line.trim().split(/\s+/);
-        if (!/^cpu\d*$/.test(fields[0]) || fields.length < 5)
-            continue;
-        // guest and guest_nice are already included in user and nice.
-        const times = fields.slice(1, 9).map(Number);
-        sample[fields[0]] = {
-            total: times.reduce((sum, value) => sum + value, 0),
-            idle: times[3] + (times[4] || 0),
-        };
-    }
-    return sample;
-}
-export function cpuUsage(previous, current) {
-    const lines = [];
-    for (const [name, now] of Object.entries(current)) {
-        const before = previous === null || previous === void 0 ? void 0 : previous[name];
-        if (!before)
-            continue;
-        const total = now.total - before.total;
-        const idle = now.idle - before.idle;
-        if (total <= 0 || idle < 0)
-            continue;
-        const usage = Math.round(100 * Math.max(0, Math.min(1, 1 - idle / total)));
-        lines.push(`${name === "cpu" ? "Total" : name}: ${usage}%`);
-    }
-    return lines.length ? lines.join("\n") : "CPU: collecting usage…";
-}
 export function workspaceEvent(state, event) {
     if (event.WorkspacesChanged) {
         return event.WorkspacesChanged.workspaces.slice().sort((a, b) => {

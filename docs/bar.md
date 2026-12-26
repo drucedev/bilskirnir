@@ -4,7 +4,7 @@ Bilskirnir's bar is a lightweight, Omarchy Quattro-inspired status bar:
 a 36px top bar on every output (or those listed in `local.json`), Catppuccin Mocha at 92%
 background opacity, and JetBrainsMono Nerd Font. It requires Quickshell 0.3.x
 with Networking, PipeWire, and SystemTray support and Qt 6.8+ for windowed
-popups (provided by NixOS here), NetworkManager's `nmcli`, Ghostty/btop, `niri msg` (launcher and power menu),
+popups (provided by NixOS here), NetworkManager's `nmcli`, Ghostty, `niri msg` (launcher and power menu),
 `find` and `awww` (wallpaper picker), and, for the power menu, `swaylock` and
 `systemctl`.
 
@@ -16,7 +16,7 @@ popups (provided by NixOS here), NetworkManager's `nmcli`, Ghostty/btop, `niri m
   The name hides when no window is focused.
 - Center: English weekday and 24-hour time; left-click toggles to English date, ISO
   week, and year. No clock tooltip or calendar popup.
-- Right: 16px tray icons, network, audio, CPU, and power. Tray icons support
+- Right: 16px tray icons, network, audio, and power. Tray icons support
   primary/middle activation, context menus (including submenus), and scrolling.
 - Audio: left-click toggles the audio popup, middle-click mutes output,
   right-click mutes the microphone, and scroll changes output volume in 5% steps,
@@ -42,8 +42,6 @@ popups (provided by NixOS here), NetworkManager's `nmcli`, Ghostty/btop, `niri m
   other failures show a message. Delete, f, or right-click forgets a saved
   network on the second press within four seconds. Enterprise (802.1X) networks
   are not joined here; the popup points to `nmtui`.
-- CPU: hover shows total/per-core usage sampled every five seconds without
-  subprocesses; left-click opens `ghostty -e btop`.
 - Power: left-click toggles the power menu; hover or an open menu turns the icon red.
   The menu offers Lock, Suspend (locks first), Log out, Restart, and Power off.
   Arrows or j/k move, Enter or Space activates, and each row's letter
@@ -115,7 +113,7 @@ make test
 The test suite needs Node.js, `git`, and `qs`. It tests the compiled logic module QML imports and the installer, loads the
 clock, audio, and tray components offscreen against stand-in objects, and drives
 Niri IPC through a temporary Unix socket. It does not change startup settings.
-Network and CPU services, tooltips, launcher commands, the popup layer, real device signals,
+Network services, tooltips, launcher commands, the popup layer, real device signals,
 popup placement/submenu rendering, `local.json` output selection, and monitor hotplug need a live desktop check.
 
 `make check` runs Qt's qmlformat and qmllint, Biome, the TypeScript compiler

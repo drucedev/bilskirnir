@@ -208,13 +208,6 @@ test("closing the focused window leaves nothing focused", () => {
     assert.equal(logic.focusedWindow(closed), null);
 });
 
-test("CPU usage excludes guest time, counts iowait as idle, and waits after a reset", () => {
-    const before = logic.cpuSample("cpu 100 0 50 800 50 0 0 0 20 0\ncpu0 50 0 25 400 25 0 0 0 10 0\nintr 1");
-    const after = logic.cpuSample("cpu 120 0 60 850 70 0 0 0 25 0\ncpu0 60 0 30 425 35 0 0 0 12 0");
-    assert.equal(logic.cpuUsage(before, after), "Total: 30%\ncpu0: 30%");
-    assert.equal(logic.cpuUsage(after, before), "CPU: collecting usage…");
-});
-
 test("local config selects bar outputs; no config means every output", () => {
     assert.equal(logic.configuredOutputs(""), null);
     assert.equal(logic.configuredOutputs("{}"), null);

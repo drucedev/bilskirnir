@@ -60,8 +60,6 @@ PanelWindow {
 
       output: root.modelData.name
     }
-    Cpu {
-    }
     Power {
       id: power
 

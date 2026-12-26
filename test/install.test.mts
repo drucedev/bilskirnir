@@ -77,7 +77,6 @@ const allTools: Record<string, string> = {
     qs: "true",
     nmcli: "true",
     ghostty: "true",
-    btop: "true",
     "fc-list": 'echo "JetBrainsMono Nerd Font"',
 };
 
@@ -151,15 +150,15 @@ test("upgrades only fast-forward main", () => {
 });
 
 test("missing dependencies are reported without failing the install", () => {
-    const { btop: _btop, "fc-list": _fcList, ...tools } = allTools;
+    const { nmcli: _nmcli, "fc-list": _fcList, ...tools } = allTools;
     // Only a suffixed sibling family is installed, which common/Style.qml does not request.
     const box = sandbox({ ...tools, "fc-list": 'echo "JetBrainsMono Nerd Font Mono,JetBrainsMono NFM"' });
     try {
         const result = box.install();
         assert.equal(result.code, 0, result.output);
-        assert.match(result.output, /missing: btop/i);
+        assert.match(result.output, /missing: nmcli/i);
         assert.match(result.output, /missing: JetBrainsMono Nerd Font/i);
-        assert.doesNotMatch(result.output, /missing: (qs|nmcli|ghostty)\b/);
+        assert.doesNotMatch(result.output, /missing: (qs|ghostty)\b/);
     } finally {
         box.cleanup();
     }

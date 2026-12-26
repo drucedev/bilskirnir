@@ -35,7 +35,7 @@ else
 	exit 1
 fi
 
-for tool in qs nmcli ghostty btop; do
+for tool in qs nmcli ghostty; do
 	command -v "$tool" >/dev/null 2>&1 || echo "missing: $tool"
 done
 font="JetBrainsMono Nerd Font"
