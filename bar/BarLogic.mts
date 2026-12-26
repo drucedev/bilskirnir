@@ -287,29 +287,16 @@ export function appName(window: NiriWindow | null, desktopName: unknown): string
     return typeof window.title === "string" ? window.title.trim() : "";
 }
 
-const workspaceMarks = new Map<string | null, { icon: string; label: string }>([
-    ["terminal", { icon: "\uf120", label: "Ghostty" }],
-    ["code", { icon: "\uf121", label: "T3 Code, Zed, Grok" }],
-    ["apps", { icon: "󰀻", label: "X, Cliamp, Steam" }],
-    ["discord", { icon: "󰙯", label: "Discord" }],
-    ["browser", { icon: "󰖟", label: "Brave" }],
+const workspaceLabels = new Map<string | null, string>([
+    ["terminal", "Ghostty"],
+    ["code", "T3 Code, Zed, Grok"],
+    ["apps", "X, Cliamp, Steam"],
+    ["discord", "Discord"],
+    ["browser", "Brave"],
 ]);
 
-function workspaceMark(workspace: Workspace): { icon: string; label: string } | undefined {
-    return workspaceMarks.get(workspace.name);
-}
-
-export function workspaceIcon(workspace: Workspace): string {
-    const mark = workspaceMark(workspace);
-    if (mark) return mark.icon;
-    const name = workspace.name || String(workspace.idx);
-    if (/^[1-9]$/.test(name)) return name;
-    return workspace.idx >= 1 && workspace.idx <= 9 ? String(workspace.idx) : "\uf192";
-}
-
 export function workspaceLabel(workspace: Workspace): string {
-    const mark = workspaceMark(workspace);
-    return mark ? mark.label : `Workspace ${workspace.name || workspace.idx}`;
+    return workspaceLabels.get(workspace.name) ?? `Workspace ${workspace.name || workspace.idx}`;
 }
 
 // Use local calendar fields, then UTC arithmetic so DST cannot shift the week.

@@ -9,11 +9,12 @@ popups (provided by NixOS here), NetworkManager's `nmcli`, Ghostty, `niri msg` (
 `systemctl`.
 
 - Left: Niri workspaces from all outputs, ordered by output and workspace index;
-  click to focus by stable ID. Named workspaces show a fixed icon; other workspaces
-  show their number once created. The focused workspace is mauve. The focused
-  application's name follows the workspaces: its desktop entry name, otherwise its
-  app ID, otherwise its window title. Hover shows the window title when that differs.
-  The name hides when no window is focused.
+  click to focus by stable ID. Each shows its number on its own output, the one
+  `Mod+1` to `Mod+9` use, so numbering restarts per output; hover names it.
+  The focused workspace is mauve. The focused application's name follows the
+  workspaces: its desktop entry name, otherwise its app ID, otherwise its window
+  title. Hover shows the window title when that differs. The name hides when no
+  window is focused.
 - Center: English weekday and 24-hour time; left-click toggles to English date, ISO
   week, and year. No clock tooltip or calendar popup.
 - Right: 16px tray icons, agents, network, audio, and power. Tray icons support

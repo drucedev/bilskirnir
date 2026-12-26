@@ -20,6 +20,12 @@ ShellRoot {
         root.phase = 1;
         // Requests must not be written on the EventStream socket.
         Qt.callLater(() => {
+          const numbers = Array.from(workspaceRow.children).map(child => child.text).filter(text => text !== undefined);
+          if (numbers.join(" ") !== "3 12") {
+            console.error("wrong workspace numbers: " + numbers.join(" "));
+            Qt.exit(1);
+            return;
+          }
           if (!niri.focus(7))
             Qt.exit(1);
         });
@@ -42,6 +48,8 @@ ShellRoot {
     }
   }
   Bar.Workspaces {
+    id: workspaceRow
+
     service: niri
   }
 }

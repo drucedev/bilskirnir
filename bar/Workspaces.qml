@@ -16,7 +16,7 @@ Row {
 
       Accessible.name: Logic.workspaceLabel(modelData) + " on " + modelData.output
       foreground: modelData.is_focused ? Style.accent : Style.inactive
-      text: Logic.workspaceIcon(modelData)
+      text: String(modelData.idx)
       tooltip: Logic.workspaceLabel(modelData)
 
       onClicked: button => {

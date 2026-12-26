@@ -131,7 +131,7 @@ test("Niri adapter subscribes, focuses on a separate socket, and reconnects", as
                         WorkspacesChanged: {
                             workspaces:
                                 subscriptions === 1
-                                    ? [workspace(1, "DP-5", 1), workspace(7, "HDMI-A-5", 1)]
+                                    ? [workspace(1, "DP-5", 3, { name: "terminal" }), workspace(7, "HDMI-A-5", 12)]
                                     : [workspace(9, "DP-5", 1)],
                         },
                     })}\n`;
@@ -170,13 +170,6 @@ test("workspace snapshots replace state and sort across outputs", () => {
     assert.deepEqual(ids(state), [1, 2, 7]);
     const replaced = logic.workspaceEvent(state, { WorkspacesChanged: { workspaces: [workspace(7, "HDMI-A-5", 1)] } });
     assert.deepEqual(ids(replaced), [7]);
-});
-
-test("workspace icons use named marks, then numbers, then a fallback", () => {
-    assert.equal(logic.workspaceIcon(workspace(1, "DP-5", 1, { name: "terminal" })), "\uf120");
-    assert.equal(logic.workspaceIcon(workspace(2, "DP-5", 2, { name: "code" })), "\uf121");
-    assert.equal(logic.workspaceIcon(workspace(3, "DP-5", 3)), "3");
-    assert.equal(logic.workspaceIcon(workspace(12, "DP-5", 12)), "\uf192");
 });
 
 test("workspace activation is per output and focus is global", () => {

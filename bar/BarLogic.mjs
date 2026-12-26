@@ -194,28 +194,16 @@ export function appName(window, desktopName) {
         return appId;
     return typeof window.title === "string" ? window.title.trim() : "";
 }
-const workspaceMarks = new Map([
-    ["terminal", { icon: "\uf120", label: "Ghostty" }],
-    ["code", { icon: "\uf121", label: "T3 Code, Zed, Grok" }],
-    ["apps", { icon: "󰀻", label: "X, Cliamp, Steam" }],
-    ["discord", { icon: "󰙯", label: "Discord" }],
-    ["browser", { icon: "󰖟", label: "Brave" }],
+const workspaceLabels = new Map([
+    ["terminal", "Ghostty"],
+    ["code", "T3 Code, Zed, Grok"],
+    ["apps", "X, Cliamp, Steam"],
+    ["discord", "Discord"],
+    ["browser", "Brave"],
 ]);
-function workspaceMark(workspace) {
-    return workspaceMarks.get(workspace.name);
-}
-export function workspaceIcon(workspace) {
-    const mark = workspaceMark(workspace);
-    if (mark)
-        return mark.icon;
-    const name = workspace.name || String(workspace.idx);
-    if (/^[1-9]$/.test(name))
-        return name;
-    return workspace.idx >= 1 && workspace.idx <= 9 ? String(workspace.idx) : "\uf192";
-}
 export function workspaceLabel(workspace) {
-    const mark = workspaceMark(workspace);
-    return mark ? mark.label : `Workspace ${workspace.name || workspace.idx}`;
+    var _a;
+    return (_a = workspaceLabels.get(workspace.name)) !== null && _a !== void 0 ? _a : `Workspace ${workspace.name || workspace.idx}`;
 }
 // Use local calendar fields, then UTC arithmetic so DST cannot shift the week.
 export function isoWeek(date) {
