@@ -36,6 +36,14 @@ _Avoid_: app menu, Fuzzel (the launcher it replaced)
 The `wallpaper` popup that sets the wallpaper from a thumbnail grid; a key binding opens it.
 _Avoid_: wallpaper menu, wallpaper-pick (the Fuzzel script it replaced)
 
+**Agent**:
+A coding assistant whose CLI is signed in to a subscription on this machine; the `agents` popup shows its limits.
+_Avoid_: provider, model
+
+**Limit**:
+A share of an agent's subscription that resets after a fixed window, such as the session or the week.
+_Avoid_: quota, usage (for the window itself)
+
 **Popup layer**:
 The transparent overlay on each output while a popup is open; it closes the popup on outside clicks and takes the keyboard.
 _Avoid_: backdrop, scrim

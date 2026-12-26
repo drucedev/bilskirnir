@@ -11,6 +11,7 @@ PanelWindow {
   // qmllint enable uncreatable-type
   id: root
 
+  required property var agentUsage
   required property var modelData
   required property var service
 
@@ -50,6 +51,12 @@ PanelWindow {
 
     Tray {
     }
+    Agents {
+      id: agents
+
+      output: root.modelData.name
+      service: root.agentUsage
+    }
     Network {
       id: network
 
@@ -75,6 +82,11 @@ PanelWindow {
     }
     WallpaperMenu {
       output: root.modelData.name
+    }
+    AgentsMenu {
+      anchorItem: agents
+      output: root.modelData.name
+      service: root.agentUsage
     }
     NetworkMenu {
       anchorItem: network

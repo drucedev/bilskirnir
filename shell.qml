@@ -16,6 +16,9 @@ ShellRoot {
   Niri {
     id: niri
   }
+  AgentUsage {
+    id: agents
+  }
 
   // Optional, untracked per-machine output list; see README.
   FileView {
@@ -57,6 +60,7 @@ ShellRoot {
     model: root.barScreens
 
     Bar {
+      agentUsage: agents
       service: niri
     }
   }

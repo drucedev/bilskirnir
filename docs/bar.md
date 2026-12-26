@@ -16,7 +16,7 @@ popups (provided by NixOS here), NetworkManager's `nmcli`, Ghostty, `niri msg` (
   The name hides when no window is focused.
 - Center: English weekday and 24-hour time; left-click toggles to English date, ISO
   week, and year. No clock tooltip or calendar popup.
-- Right: 16px tray icons, network, audio, and power. Tray icons support
+- Right: 16px tray icons, agents, network, audio, and power. Tray icons support
   primary/middle activation, context menus (including submenus), and scrolling.
 - Audio: left-click toggles the audio popup, middle-click mutes output,
   right-click mutes the microphone, and scroll changes output volume in 5% steps,
@@ -28,6 +28,17 @@ popups (provided by NixOS here), NetworkManager's `nmcli`, Ghostty, `niri msg` (
   and Enter or Space mutes on a volume row or makes a device the default. Clicks
   and scrolling work on the same rows. `ipc call popup toggle audio` opens it
   centred.
+- Agents: the coding agents signed in to a subscription on this machine, Claude Code
+  (`~/.claude/.credentials.json`) and Codex (`~/.codex/auth.json`). Hover shows the
+  share of each limit used; the icon is red once one reaches 90%. Left-click toggles
+  the agents popup (mauve while open): each agent's plan and, per limit, a meter, the
+  share used, and the time until it resets. API-key sign-ins have no limits and are
+  not listed. Limits come from the usage endpoints the CLIs themselves use, which are
+  undocumented, every 15 minutes and on opening the popup when older than three.
+  While Claude Code's sign-in is missing or lapsed, pi's Claude sign-in
+  (`~/.pi/agent/auth.json`) stands in; the two are assumed to be the same account.
+  The bar only reads the sign-ins: once none is valid it keeps the last limits with a
+  note until a CLI runs and renews its own. `ipc call popup toggle agents` opens it centred.
 - Network: wired/Wi-Fi/disconnected icon and signal strength, preferring connected
   wired devices when both are up. With no wired link, disabled Wi-Fi shows a red
   Wi-Fi-off icon. Hover fetches the interface's IP address and, on wired, shows
@@ -85,7 +96,8 @@ compositor need a live check.
 Niri uses a reconnecting event stream for workspaces and windows, and a separate action socket. Audio,
 network icons, and tray contents update through native services. The clock ticks
 once a minute; `nmcli` runs only to fetch a hovered network tooltip, and Wi-Fi
-scans only while the network popup is open. There is no
+scans only while the network popup is open. Agent limits are the only network
+requests the bar makes itself. There is no
 plugin framework, background command polling, or additional daemon.
 
 ## Running
