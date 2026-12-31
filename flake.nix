@@ -25,6 +25,19 @@
       '';
     in
     {
+      # For make test-hyprland; separate, so the default shell stays small.
+      devShells.x86_64-linux.hyprland = pkgs.mkShell {
+        packages = with pkgs; [
+          bubblewrap
+          foot
+          grim
+          hyprland
+          jq
+          labwc
+          wtype
+        ];
+      };
+
       devShells.x86_64-linux.default = pkgs.mkShell {
         packages = with pkgs; [
           biome

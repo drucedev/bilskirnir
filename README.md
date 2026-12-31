@@ -52,6 +52,7 @@ make watch     # rebuild on save; restart the live bar to load new logic
 make check     # lint, type-check, and verify formatting without editing files
 make fmt       # apply QML, shell, and TypeScript formatting
 make test      # build, then run the Node and offscreen Quickshell tests
+make test-hyprland  # run the shell in a real, sandboxed Hyprland
 ```
 
 Logic, tests, and scripts are TypeScript (`.mts`). QML imports the compiled

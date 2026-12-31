@@ -144,6 +144,13 @@ Niri and Hyprland IPC through temporary Unix sockets. It does not change startup
 Network services, tooltips, launcher commands, the popup layer, real device signals,
 popup placement/submenu rendering, `local.json` output selection, and monitor hotplug need a live desktop check.
 
+`make test-hyprland` runs the shell in a real Hyprland with two virtual monitors and
+checks workspaces, focus, launching, popup output, a bar restart, and Log out. It is
+separate from `make test` because it needs Nix and a GPU with a Mesa driver, and
+downloads Hyprland on first use. The sandbox cannot reach your session; it prints
+where it leaves logs and a screenshot. Pointer input, real monitors, and the lock
+screen still need a live check.
+
 `make check` runs Qt's qmlformat and qmllint, Biome, the TypeScript compiler
 (including a check that the compiled `.mjs` matches its source), and the
 ShellCheck and shfmt checks. Lint warnings fail the check; the only inline exemptions document

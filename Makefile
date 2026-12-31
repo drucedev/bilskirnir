@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := check
-.PHONY: build watch check fmt-check fmt lint test
+.PHONY: build watch check fmt-check fmt lint test test-hyprland
 
 # Compile QML logic modules (*.mts -> *.mjs). Quickshell runs the output.
 build:
@@ -23,3 +23,7 @@ lint:
 
 test: build
 	node --test
+
+# Run the shell in a real, sandboxed Hyprland; needs Nix and a Mesa GPU.
+test-hyprland: build
+	nix develop .#hyprland -c scripts/test-hyprland.sh
