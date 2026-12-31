@@ -40,7 +40,7 @@ async function componentTest(fixture: string, extraEnv: Record<string, string> =
         });
         assert.equal(code, 0, output);
         assert.match(output, /PASS:/);
-        assert.doesNotMatch(output, /ERROR|ReferenceError|TypeError|Binding loop|Unable to assign/);
+        assert.doesNotMatch(output, /ERROR|ReferenceError|TypeError|Binding loop|Unable to assign|usedbeforedeclared/);
     } finally {
         fs.rmSync(dir, { recursive: true, force: true });
     }
