@@ -1,2 +1,2 @@
-# Compiled from the .mts beside it by `make build`.
+# Compiled from the corresponding .mts under src/ by `make build`.
 *.mjs linguist-generated=true

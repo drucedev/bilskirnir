@@ -1,5 +1,5 @@
 {
-  // Compiles QML logic modules beside their sources (Foo.mts -> Foo.mjs). The
+  // Compiles QML logic modules into generated/ (Foo.mts -> Foo.mjs). The
   // output is committed: the checkout is the live config and Quickshell runs it.
   "extends": "./tsconfig.json",
   "compilerOptions": {
@@ -9,7 +9,9 @@
     "lib": ["es2017"],
     "types": [],
     "noEmit": false,
-    "rootDir": "."
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": "src",
+    "outDir": "generated"
   },
-  "include": ["bar/**/*.mts", "common/**/*.mts"]
+  "include": ["src/**/*.mts"]
 }

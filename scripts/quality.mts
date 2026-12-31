@@ -4,9 +4,7 @@ import os from "node:os";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
-const fixtures = "test/quickshell/";
-// QML modules imported by shell.qml and the test fixtures.
-const modules = ["bar", "common"];
+const fixtures = "test/";
 
 type Mode = "check" | "fmt-check" | "fmt" | "lint";
 
@@ -63,7 +61,7 @@ function biome(command: "format" | "lint", dir: string, files: string[], fix: bo
 function lintQml(dir: string, files: string[], imports: string[]): void {
     if (files.length === 0) return;
     // qmllint ignores a file's own qmldir unless it is passed explicitly, e.g. for singletons.
-    const qmldirs = modules.flatMap((module) => ["-i", path.join(module, "qmldir")]);
+    const qmldirs = fs.globSync("src/**/qmldir", { cwd: dir }).flatMap((file) => ["-i", file]);
     run("qmllint", ["-W", "0", ...imports, ...qmldirs, ...files], dir);
 }
 
@@ -76,10 +74,10 @@ function typescript(dir: string, files: string[]): void {
     run("tsc", ["-p", "tsconfig.json"], dir);
     scratch((out) => {
         run("tsc", ["-p", "tsconfig.build.json", "--outDir", out], dir);
-        const sources = files.filter((file) => isTs(file) && modules.includes(file.split("/")[0] ?? ""));
-        const compiled = sources.map((file) => file.replace(/\.mts$/, ".mjs"));
+        const sources = files.filter((file) => isTs(file) && file.startsWith("src/"));
+        const compiled = sources.map((file) => file.replace(/^src\//, "generated/").replace(/\.mts$/, ".mjs"));
         for (const file of compiled) {
-            const built = path.join(out, file);
+            const built = path.join(out, path.relative("generated", file));
             const committed = path.join(dir, file);
             if (!fs.existsSync(built)) continue; // tsc already reported why.
             if (!fs.existsSync(committed) || !fs.readFileSync(built).equals(fs.readFileSync(committed)))
@@ -111,15 +109,16 @@ function lint(dir: string, files: string[]): void {
                 // Match the test runner: fixtures sit beside the production modules.
                 const settings = path.join(dir, ".qmllint.ini");
                 if (fs.existsSync(settings)) fs.copyFileSync(settings, path.join(copy, ".qmllint.ini"));
-                for (const module of modules) {
+                for (const module of ["src", "generated"]) {
                     fs.cpSync(path.join(dir, module), path.join(copy, module), { recursive: true });
                 }
-                for (const file of tests) fs.copyFileSync(path.join(dir, file), path.join(copy, path.basename(file)));
-                lintQml(
-                    copy,
-                    tests.map((file) => path.basename(file)),
-                    imports,
-                );
+                const copies = tests.map((file, index) => {
+                    // Different features can use the same fixture name.
+                    const name = `fixture${index}_${path.basename(file)}`;
+                    fs.copyFileSync(path.join(dir, file), path.join(copy, name));
+                    return name;
+                });
+                lintQml(copy, copies, imports);
             });
     }
     if (shell.length) run("shellcheck", ["--", ...shell], dir);

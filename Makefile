@@ -22,7 +22,7 @@ lint:
 	node scripts/quality.mts lint
 
 test: build
-	node --test
+	node --test "test/**/*.test.mts"
 
 # Run the shell in a real, sandboxed Hyprland; needs Nix and a Mesa GPU.
 test-hyprland: build

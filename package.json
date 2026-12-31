@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "imports": {
+    "#logic/*": {
+      "types": "./src/*.mts",
+      "default": "./generated/*.mjs"
+    }
+  }
+}

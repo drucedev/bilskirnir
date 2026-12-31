@@ -90,15 +90,15 @@ check "Hyprland has both monitors" "DP-5 HDMI-A-5" sh -c 'hyprctl -j monitors | 
 
 # A copy, so the user's local.json does not choose the outputs.
 mkdir /tmp/shell /tmp/probe
-cp -r /repo/shell.qml /repo/bar /repo/common /tmp/shell
-cp -r /repo/bar /repo/common /tmp/probe
+cp -r /repo/shell.qml /repo/src /repo/generated /tmp/shell
+cp -r /repo/src /repo/generated /tmp/probe
 cat >/tmp/probe/shell.qml <<'EOF'
 import Quickshell
 import Quickshell.Io
-import "bar" as Bar
+import "src/compositor" as Backend
 
 ShellRoot {
-  Bar.Hyprland {
+  Backend.Hyprland {
     id: service
   }
   IpcHandler {
@@ -180,10 +180,14 @@ kill "$bar"
 wait "$bar" || true
 check "launched apps outlive the bar" yes alive 'foot -a recorder'
 start_bar
+echo '{"outputs":[]}' >/tmp/shell/local.json
+check "the launcher test has no bars" 0 sh -c 'hyprctl -j layers | grep -c quickshell-bar'
 popup toggle launcher
 sleep 1
 keys interactive -s 400 -k Return
 check "terminal apps run in a terminal" "one two" cat /out/terminal
+echo '{}' >/tmp/shell/local.json
+check "both bars return for power controls" 2 sh -c 'hyprctl -j layers | grep -c quickshell-bar'
 popup toggle power
 sleep 1
 keys o
