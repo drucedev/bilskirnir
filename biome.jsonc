@@ -7,5 +7,24 @@
   },
   "formatter": { "indentStyle": "space", "indentWidth": 4, "lineWidth": 120 },
   "json": { "formatter": { "indentWidth": 2 }, "parser": { "allowComments": true } },
+  "overrides": [
+    {
+      "includes": ["test/**/*.mts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  { "group": ["**/src/**"], "message": "Use #logic/* so tests run the JavaScript Quickshell loads." }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
   "assist": { "actions": { "source": { "organizeImports": "on" } } }
 }
