@@ -8,13 +8,15 @@ import "BarLogic.mjs" as Logic
 
 // The app launcher, opened centred by a key binding. Typing filters desktop
 // entries fzf-style; Up/Down, Tab/Shift+Tab, or Ctrl+N/P/J/K move; Enter
-// launches. Launch counts rank results.
+// launches. Launch counts rank results. A typed calculation puts its result
+// first, and Enter copies it.
 BarPopup {
   id: root
 
   // Desktop entries; a test replaces them with stand-ins. The qmltypes leave
   // ObjectModel untyped, so qmllint cannot see `values`.
   property var apps: DesktopEntries.applications.values // qmllint disable missing-property
+  readonly property string calculation: Logic.calculate(search.text)
   property var counts: ({})
   // Where launch counts are kept, one `id|count` per line.
   property string countsPath: Quickshell.statePath("launches")
@@ -24,10 +26,24 @@ BarPopup {
   // The last pointer position over the rows; hover selects only when it moves,
   // not when rows rebuild under a resting pointer while typing.
   property point pointer: Qt.point(-1, -1)
-  readonly property var results: Logic.launcherResults(apps, search.text, counts)
+  // Only the calculation's row has no id.
+  readonly property var results: (calculation ? [
+      {
+        id: "",
+        name: "= " + calculation,
+        genericName: "Copy result",
+        icon: ""
+      }
+    ] : []).concat(Logic.launcherResults(apps, search.text, counts))
 
   function launch(index: int): void {
     const row = results[index];
+    if (row && row.id === "") {
+      const copy = ["wl-copy", "--", calculation];
+      Popups.close();
+      execute(copy);
+      return;
+    }
     const entry = row ? apps.find(app => app && app.id === row.id) : null;
     if (!entry || entry.command.length === 0)
       return;
@@ -99,7 +115,7 @@ BarPopup {
       TextInput {
         id: search
 
-        Accessible.name: "Search applications"
+        Accessible.name: "Search applications or calculate"
         Accessible.role: Accessible.EditableText
         anchors.left: prompt.right
         anchors.leftMargin: 10
@@ -134,7 +150,7 @@ BarPopup {
         color: Style.inactive
         font.family: Style.fontFamily
         font.pixelSize: Style.fontSize
-        text: "Search apps"
+        text: "Search apps or calculate"
         textFormat: Text.PlainText
         visible: search.text === ""
       }
@@ -197,7 +213,20 @@ BarPopup {
             IconImage {
               anchors.verticalCenter: parent.verticalCenter
               implicitSize: 20
-              source: Quickshell.iconPath(entry.modelData.icon, "application-x-executable")
+              source: visible ? Quickshell.iconPath(entry.modelData.icon, "application-x-executable") : ""
+              visible: entry.modelData.id !== ""
+              x: 10
+            }
+            Text {
+              anchors.verticalCenter: parent.verticalCenter
+              color: Style.accent
+              font.family: Style.fontFamily
+              font.pixelSize: Style.fontSize
+              horizontalAlignment: Text.AlignHCenter
+              text: "\uf1ec"
+              textFormat: Text.PlainText
+              visible: entry.modelData.id === ""
+              width: 20
               x: 10
             }
             Text {

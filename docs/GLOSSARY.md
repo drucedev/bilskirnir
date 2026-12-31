@@ -29,7 +29,7 @@ A card opened under a bar button, or centred on the focused output over IPC; at 
 _Avoid_: panel, menu (for the card itself), dropdown
 
 **Launcher**:
-The `launcher` popup that finds and starts desktop entries; a key binding opens it.
+The `launcher` popup that finds and starts desktop entries and works out calculations; a key binding opens it.
 _Avoid_: app menu, Fuzzel (the launcher it replaced)
 
 **Wallpaper picker**:

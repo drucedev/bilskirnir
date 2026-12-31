@@ -92,6 +92,15 @@ ShellRoot {
     launcher.launch(0);
     if (!/ghostty'? '?-e'? '?btop/.test(shell.executed[1].join(" ")))
       throw new Error("terminal apps run in Ghostty: " + shell.executed[1]);
+
+    Bar.Popups.toggle("TEST-1", "launcher", true);
+    launcher.apps = shell.apps.concat([app("sum", "2-6", "", ["sum"], false)]);
+    input().text = "2-6";
+    if (launcher.results.map(row => row.name).join(",") !== "= -4,2-6")
+      throw new Error("a calculation comes before matching apps: " + JSON.stringify(launcher.results));
+    launcher.launch(0);
+    if (Bar.Popups.name !== "" || shell.executed[2].join(" ") !== "wl-copy -- -4")
+      throw new Error("activating a calculation copies its result and closes: " + shell.executed[2]);
     return true;
   }
   function start(): bool {

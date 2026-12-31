@@ -5,7 +5,7 @@ a 36px top bar on every output (or those listed in `local.json`), Catppuccin Moc
 background opacity, and JetBrainsMono Nerd Font. It requires Quickshell 0.3.x
 with Networking, PipeWire, and SystemTray support and Qt 6.8+ for windowed
 popups (provided by NixOS here), NetworkManager's `nmcli`, Ghostty, `niri msg` or
-`hyprctl` (launcher and power menu),
+`hyprctl` (launcher and power menu), `wl-copy` (launcher calculations),
 `find` and `awww` (wallpaper picker), and, for the power menu, `swaylock` and
 `systemctl`.
 
@@ -80,6 +80,13 @@ a shell waits on each app, since Niri's spawn helper exits at once and would kil
 apps that die with their parent, such as Nix FHS wrappers using `bwrap --die-with-parent` (Discord).
 Terminal=true entries run in `ghostty -e`. Launch counts live in Quickshell's state directory for this
 shell (`launches`, one `id|count` per line).
+
+Typing a calculation in the launcher puts its result first, above any matching apps;
+Enter or a click copies it with `wl-copy`. It takes `+ - * / ^`, `×`, `÷`, `x`,
+parentheses, and negative numbers. Decimals may use a point or a comma, results
+always a point; there are no thousands separators. Whole numbers are exact below
+2^53; other results round to 12 significant digits. Plain numbers, unfinished
+input, and division by zero show no result.
 
 Wallpaper picker: Super + Alt + W runs `qs -c bilskirnir ipc call popup
 toggle wallpaper`. It opens centred on the focused output, like the launcher, and
