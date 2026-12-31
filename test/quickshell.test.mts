@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
@@ -18,8 +18,10 @@ async function componentTest(fixture: string, extraEnv: Record<string, string> =
     try {
         for (const name of MODULES) fs.cpSync(path.join(ROOT, name), path.join(dir, name), { recursive: true });
         fs.copyFileSync(path.join(import.meta.dirname, "quickshell", fixture), path.join(dir, "test.qml"));
-        const env: NodeJS.ProcessEnv = { ...process.env, QT_QPA_PLATFORM: "offscreen", NO_COLOR: "1", ...extraEnv };
-        delete env.WAYLAND_DISPLAY;
+        const env: NodeJS.ProcessEnv = { ...process.env, QT_QPA_PLATFORM: "offscreen", NO_COLOR: "1" };
+        // The session running the tests must not decide which compositor they see.
+        for (const name of ["WAYLAND_DISPLAY", "NIRI_SOCKET", "HYPRLAND_INSTANCE_SIGNATURE"]) delete env[name];
+        Object.assign(env, extraEnv);
         const { code, output } = await new Promise<{ code: number | null; output: string }>((resolve, reject) => {
             const child = spawn("qs", ["-p", path.join(dir, "test.qml")], { env });
             let output = "";
@@ -78,10 +80,28 @@ test("clock, audio, and tray components handle click and scroll signals under a 
 test("popup cards open on their output, take focus, and stay on screen", () => componentTest("popups.qml"));
 
 test("audio menu sets volume, mutes, and picks devices", () => componentTest("audio.qml"));
-test("launcher filters apps, launches through niri, and counts launches", () => componentTest("launcher.qml"));
+test("launcher filters apps, launches through niri, and counts launches", () =>
+    componentTest("launcher.qml", {
+        NIRI_SOCKET: "/nonexistent",
+        LAUNCHED: 'niri msg action spawn -- sh -c "$@"; exit $? sh brave',
+    }));
+test("launcher launches through Hyprland in a Hyprland session", () =>
+    componentTest("launcher.qml", {
+        HYPRLAND_INSTANCE_SIGNATURE: "test",
+        LAUNCHED: "hyprctl dispatch hl.dsp.exec_cmd(\"exec 'brave'\")",
+    }));
 test("wallpaper menu lists images, marks the current one, and applies with awww", () => componentTest("wallpaper.qml"));
 test("network menu switches Wi-Fi, joins, asks for passwords, and forgets", () => componentTest("network.qml"));
-test("power menu runs lock at once and confirms restart and power off", () => componentTest("power.qml"));
+test("power menu runs lock and log out at once and confirms restart and power off", () =>
+    componentTest("power.qml", {
+        NIRI_SOCKET: "/nonexistent",
+        LOGOUT: "niri msg action quit --skip-confirmation",
+    }));
+test("power menu logs out of Hyprland in a Hyprland session", () =>
+    componentTest("power.qml", {
+        HYPRLAND_INSTANCE_SIGNATURE: "test",
+        LOGOUT: "hyprctl dispatch hl.dsp.exit()",
+    }));
 
 test("agents popup follows sign-ins and asks for limits sparingly", async () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "quickshell-agents-test-"));
@@ -159,6 +179,143 @@ test("Niri adapter subscribes, focuses on a separate socket, and reconnects", as
         await new Promise((resolve) => server.close(resolve));
         fs.rmSync(dir, { recursive: true, force: true });
     }
+});
+
+test("Hyprland adapter snapshots on events, focuses by address, and reconnects", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "quickshell-hypr-test-"));
+    const sockets = path.join(dir, "hypr", "test");
+    fs.mkdirSync(sockets, { recursive: true });
+    const ws = (address: string, monitor: string, type = "normal") => ({ address, name: address, monitor, type });
+    const start = [
+        ws("4", "HDMI-A-5"),
+        ws("special:magic", "DP-5", "special"),
+        ws("mail", "HDMI-A-5"),
+        ws("3", "DP-5"),
+        ws("1", "DP-5"),
+        ws("5", "HDMI-A-5"),
+        ws("2", "DP-5"),
+    ];
+    let state: { workspaces: object[]; focused: string; window: object } = { workspaces: [], focused: "", window: {} };
+    const subscribers = new Set<net.Socket>();
+    const connections = new Set<net.Socket>();
+    const dispatches: string[] = [];
+    let snapshots = 0;
+    let recovering = false;
+    let subscriptions = 0;
+    const emit = (event: string) => {
+        for (const socket of subscribers) socket.write(event);
+    };
+    const events = net.createServer((socket) => {
+        connections.add(socket);
+        subscribers.add(socket);
+        socket.on("close", () => subscribers.delete(socket));
+        subscriptions++;
+        if (subscriptions === 2)
+            state = { workspaces: [ws("2", "DP-5")], focused: "2", window: { class: "other-app", title: "é" } };
+    });
+    const requests = net.createServer((socket) => {
+        connections.add(socket);
+        socket.once("data", (data) => {
+            const commands = String(data)
+                .replace(/^\[\[BATCH\]\]/, "")
+                .split(";");
+            const replies = commands.map((command) => {
+                if (command.startsWith("dispatch ")) {
+                    dispatches.push(command);
+                    state = { workspaces: start, focused: "4", window: {} };
+                    return "ok";
+                }
+                if (command === "j/workspaces") return JSON.stringify(state.workspaces);
+                if (command === "j/activeworkspace") return JSON.stringify({ address: state.focused });
+                if (command === "j/activewindow") return JSON.stringify(state.window);
+                return "unknown request";
+            });
+            snapshots++;
+            // Hyprland answers with plain text while no monitor is focused; no event follows.
+            if (subscriptions === 2 && !recovering) {
+                recovering = true;
+                replies[1] = "unsafe state";
+            }
+            // Split mid-character, as a large reply can be.
+            const reply = Buffer.from(replies.join("\n\n\n"));
+            const cut = Math.max(reply.indexOf("é"), 0) + 1;
+            socket.write(reply.subarray(0, cut));
+            // A change while a snapshot is under way needs another snapshot.
+            if (snapshots === 1) {
+                state = { workspaces: start, focused: "1", window: { class: "bar-test-app", title: "é" } };
+                emit("workspacev2>>1,terminal\n");
+            }
+            // An event with no snapshot under way, split across writes.
+            if (snapshots === 2)
+                setTimeout(() => {
+                    state = { workspaces: start, focused: "1", window: { class: "next-app", title: "é" } };
+                    emit("activewin");
+                    setTimeout(() => emit("dowv2>>5f\n"), 5);
+                }, 60);
+            setTimeout(() => {
+                socket.end(reply.subarray(cut));
+                // A lost event stream must clear stale state and resubscribe.
+                if (dispatches.length === 1 && subscriptions === 1)
+                    setTimeout(() => {
+                        for (const client of subscribers) client.end();
+                    }, 100);
+            }, 20);
+        });
+    });
+    try {
+        await new Promise<void>((resolve) => events.listen(path.join(sockets, ".socket2.sock"), resolve));
+        await new Promise<void>((resolve) => requests.listen(path.join(sockets, ".socket.sock"), resolve));
+        await componentTest("hyprland.qml", { XDG_RUNTIME_DIR: dir, HYPRLAND_INSTANCE_SIGNATURE: "test" });
+        assert.equal(subscriptions, 2);
+        assert.deepEqual(dispatches, ['dispatch hl.dsp.focus({ workspace = "4" })']);
+    } finally {
+        for (const socket of connections) socket.destroy();
+        await new Promise((resolve) => events.close(resolve));
+        await new Promise((resolve) => requests.close(resolve));
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test("the session's environment picks the compositor", () => {
+    assert.equal(logic.compositor("/run/niri.sock", null), "niri");
+    assert.equal(logic.compositor(null, "abc_1"), "hyprland");
+    assert.equal(logic.compositor("", "abc_1"), "hyprland");
+    assert.equal(logic.compositor("/run/niri.sock", "abc_1"), "niri");
+    // Neither: the Niri adapter warns that workspace controls are unavailable.
+    assert.equal(logic.compositor(null, null), "niri");
+});
+
+test("Hyprland workspaces sort by number, then name, and are labelled by name", () => {
+    const ws = (address: string, name: string, monitor: string) => ({ address, name, monitor, type: "normal" });
+    const { workspaces } = logic.hyprlandState([
+        JSON.stringify([
+            ws("web", "web", "DP-5"),
+            ws("10", "10", "DP-5"),
+            ws("4", "discord", "HDMI-A-5"),
+            ws("1", "x", "?"),
+        ]),
+        '{"address": "4"}',
+        "{}",
+    ]);
+    assert.deepEqual(
+        workspaces.map((item) => [item.id, item.idx, item.output, item.is_focused, logic.workspaceLabel(item)]),
+        [
+            ["1", "1", null, false, "Workspace x"],
+            ["4", "4", "HDMI-A-5", true, "Discord"],
+            ["10", "10", "DP-5", false, "Workspace 10"],
+            ["web", "web", "DP-5", false, "Workspace web"],
+        ],
+    );
+});
+
+test("Hyprland focus requests address named workspaces and survive batching", () => {
+    const last = "j/workspaces;j/activeworkspace;j/activewindow;";
+    assert.equal(logic.hyprlandRequest([]), `[[BATCH]]${last}`);
+    // Lua escapes the quote; the batch escapes that backslash and the semicolon.
+    assert.equal(
+        logic.hyprlandRequest([logic.hyprlandFocus('a";b')]),
+        `[[BATCH]]dispatch hl.dsp.focus({ workspace = "name:a\\\\"\\;b" });${last}`,
+    );
 });
 
 test("workspace snapshots replace state and sort across outputs", () => {
@@ -349,6 +506,32 @@ test("apps launch through Niri under a shell that waits for them", () => {
         logic.launchCommand(["make", "run"], "/tmp/my dir", false),
         spawn.concat(["sh", "-c", 'cd "$1" && shift && "$@"; exit $?', "sh", "/tmp/my dir", "make", "run"]),
     );
+});
+
+// The shell script inside hyprctl's Lua dispatch expression.
+function hyprlandScript(command: string[]): string {
+    assert.deepEqual(command.slice(0, 2), ["hyprctl", "dispatch"]);
+    const match = /^hl\.dsp\.exec_cmd\("((?:[^"\\\n]|\\(?:\d{3}|["\\n]))*)"\)$/.exec(command[2]);
+    assert.ok(match, command[2]);
+    return match[1].replace(/\\(\d{3}|.)/g, (_, code: string) =>
+        code === "n" ? "\n" : /\d/.test(code) ? String.fromCharCode(Number(code)) : code,
+    );
+}
+
+test("apps launch through Hyprland's shell with arguments and directory intact", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'it\'s $HOME; "dir" '));
+    try {
+        const args = ["", "a b", "it's", '"$HOME" `id` $(id)', "\\n \\", "two\nlines", "; exit 1 #", "*", "ü"];
+        const report = "console.log(JSON.stringify([process.cwd(), process.argv.slice(1)]))";
+        const command = logic.launchCommand([process.execPath, "-e", report, "--", ...args], dir, false, "hyprland");
+        const output = execFileSync("/bin/sh", ["-c", hyprlandScript(command)], { encoding: "utf8" });
+        assert.deepEqual(JSON.parse(output), [fs.realpathSync(dir), args]);
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+    // hyprctl reroutes requests that contain words such as /hyprpaper.
+    assert.doesNotMatch(logic.launchCommand(["/bin/hyprpaper"], "", false, "hyprland")[2], /\//);
+    assert.equal(hyprlandScript(logic.launchCommand(["btop"], "", true, "hyprland")), "exec 'ghostty' '-e' 'btop'");
 });
 
 test("wallpapers list images and the ones awww shows", () => {

@@ -10,23 +10,38 @@ export interface Radio {
     hardware: boolean;
 }
 
-/** The fields of a Niri IPC workspace the bar uses. */
-export interface Workspace {
-    id: number;
-    idx: number;
+/** The compositors the bar can talk to. */
+export type Compositor = "niri" | "hyprland";
+
+/** A workspace as every compositor adapter lists it. */
+export interface BarWorkspace {
+    /** Stable handle for the adapter's `focus`. */
+    id: number | string;
+    /** What the bar shows. */
+    idx: number | string;
     name: string | null;
     output: string | null;
-    is_active: boolean;
     is_focused: boolean;
+}
+
+/** A focused window as every compositor adapter reports it. */
+export interface BarWindow {
+    title: string | null;
+    app_id: string | null;
+}
+
+/** The fields of a Niri IPC workspace the bar uses. */
+export interface Workspace extends BarWorkspace {
+    id: number;
+    idx: number;
+    is_active: boolean;
     is_urgent: boolean;
     active_window_id: number | null;
 }
 
 /** The fields of a Niri IPC window the bar uses. */
-export interface NiriWindow {
+export interface NiriWindow extends BarWindow {
     id: number;
-    title: string | null;
-    app_id: string | null;
     is_focused: boolean;
 }
 
@@ -40,6 +55,11 @@ export interface NiriEvent {
     WindowOpenedOrChanged?: { window: NiriWindow | null };
     WindowClosed?: { id: number };
     WindowFocusChanged?: { id: number | null };
+}
+
+/** The running compositor. Niri wins, also with neither, when its adapter warns. */
+export function compositor(niriSocket: string | null, hyprlandSignature: string | null): Compositor {
+    return !niriSocket && hyprlandSignature ? "hyprland" : "niri";
 }
 
 export function audioIcon(volume: number, muted: boolean, headphones: boolean): string {
@@ -278,7 +298,92 @@ export function focusedWindow(windows: NiriWindow[]): NiriWindow | null {
     return windows.find((window) => window.is_focused) ?? null;
 }
 
-export function appName(window: NiriWindow | null, desktopName: unknown): string {
+/** The fields of a `j/workspaces` entry the bar uses. */
+interface HyprlandWorkspace {
+    /** The number, or the name of an unnumbered workspace; events use it too. */
+    address: string;
+    name: string;
+    monitor: string;
+    type: string;
+}
+
+export interface HyprlandState {
+    workspaces: BarWorkspace[];
+    focusedWindow: BarWindow | null;
+}
+
+const isNumbered = (address: string) => /^\d+$/.test(address);
+
+// Events after which Hyprland's workspaces, focus, or focused window may differ.
+const hyprlandEvents = [
+    "workspacev2",
+    "focusedmonv2",
+    "activewindowv2",
+    "createworkspacev2",
+    "destroyworkspacev2",
+    "moveworkspacev2",
+    "renameworkspace",
+    "changeworkspaceid",
+    "monitoraddedv2",
+    "monitorremovedv2",
+    "configreloaded",
+];
+
+/** Whether a `name>>data` event line calls for a new snapshot. */
+export function hyprlandChanged(event: string): boolean {
+    return hyprlandEvents.includes(event.split(">>")[0]);
+}
+
+/** What separates the replies to a batch. */
+export const hyprlandDelimiter = "\n\n\n";
+
+/** Requests in a snapshot; their replies follow those of the dispatches. */
+export const hyprlandSnapshotSize = 3;
+
+/** Runs dispatches, then snapshots; the empty last command delimits the final reply. */
+export function hyprlandRequest(dispatches: readonly string[]): string {
+    const actions = dispatches.map((action) => `dispatch ${action.replace(/[\\;]/g, "\\$&")}`);
+    return `[[BATCH]]${actions.concat(["j/workspaces", "j/activeworkspace", "j/activewindow", ""]).join(";")}`;
+}
+
+/** Reads the snapshot replies. Numbers run across outputs, so they set the order. */
+export function hyprlandState(replies: readonly string[]): HyprlandState {
+    const all: HyprlandWorkspace[] = JSON.parse(replies[0]);
+    const focused: { address?: string } = JSON.parse(replies[1]);
+    const window: { class?: string; title?: string } = JSON.parse(replies[2]);
+    const workspaces = all
+        .filter((workspace) => workspace.type !== "special")
+        .map((workspace) => ({
+            id: workspace.address,
+            idx: workspace.address,
+            name: workspace.name,
+            output: workspace.monitor === "?" ? null : workspace.monitor,
+            is_focused: workspace.address === focused.address,
+        }));
+    workspaces.sort((a, b) => {
+        if (isNumbered(a.id) && isNumbered(b.id)) return Number(a.id) - Number(b.id);
+        if (isNumbered(a.id) !== isNumbered(b.id)) return isNumbered(a.id) ? -1 : 1;
+        return a.id.localeCompare(b.id);
+    });
+    const hasWindow = window.class !== undefined;
+    return {
+        workspaces,
+        focusedWindow: hasWindow ? { title: window.title ?? null, app_id: window.class ?? null } : null,
+    };
+}
+
+// Slashes too: hyprctl reroutes requests that contain words such as /hyprpaper.
+function luaString(text: string): string {
+    const escaped = text.replace(/["\\]/g, "\\$&").replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\//g, "\\047");
+    return `"${escaped}"`;
+}
+
+/** The dispatch that focuses a workspace by address. */
+export function hyprlandFocus(address: string): string {
+    return `hl.dsp.focus({ workspace = ${luaString(isNumbered(address) ? address : `name:${address}`)} })`;
+}
+
+export function appName(window: BarWindow | null, desktopName: unknown): string {
     if (!window) return "";
     const fromDesktop = typeof desktopName === "string" ? desktopName.trim() : "";
     if (fromDesktop) return fromDesktop;
@@ -295,7 +400,7 @@ const workspaceLabels = new Map<string | null, string>([
     ["browser", "Brave"],
 ]);
 
-export function workspaceLabel(workspace: Workspace): string {
+export function workspaceLabel(workspace: BarWorkspace): string {
     return workspaceLabels.get(workspace.name) ?? `Workspace ${workspace.name || workspace.idx}`;
 }
 
@@ -331,8 +436,8 @@ export function showsBar(screenName: string, outputs: string[] | null): boolean 
     return outputs === null || outputs.includes(screenName);
 }
 
-/** The output Niri's focused workspace is on, or "" before the first event. */
-export function focusedOutput(workspaces: Workspace[]): string {
+/** The output the focused workspace is on, or "" before the first event. */
+export function focusedOutput(workspaces: BarWorkspace[]): string {
     return workspaces.find((workspace) => workspace.is_focused)?.output ?? "";
 }
 
@@ -370,6 +475,8 @@ const firmwareAction: PowerAction = {
     command: ["systemctl", "reboot", "--firmware-setup"],
 };
 
+const hyprlandLogout = ["hyprctl", "dispatch", "hl.dsp.exit()"];
+
 // The power menu, top to bottom. With Alt held, Restart reboots into firmware
 // setup instead. Suspend locks first: nothing else locks on sleep here.
 export const powerActions: readonly PowerAction[] = [
@@ -394,8 +501,9 @@ export const powerActions: readonly PowerAction[] = [
     { id: "poweroff", icon: "󰐥", label: "Power off", key: "p", confirm: true, command: ["systemctl", "poweroff"] },
 ];
 
-export function powerAction(index: number, alt: boolean): PowerAction | undefined {
+export function powerAction(index: number, alt: boolean, session: Compositor = "niri"): PowerAction | undefined {
     const action = powerActions[index];
+    if (action?.id === "logout" && session === "hyprland") return { ...action, command: hyprlandLogout };
     return alt && action?.id === "reboot" ? firmwareAction : action;
 }
 
@@ -529,6 +637,8 @@ export function countLaunch(counts: LaunchCounts, id: string): LaunchCounts {
 /** The terminal for Terminal=true entries. */
 export const terminal: readonly string[] = ["ghostty", "-e"];
 
+const shellQuote = (text: string) => `'${text.replace(/'/g, `'\\''`)}'`;
+
 /**
  * Starts a desktop entry through Niri, so the app gets Niri's environment, not
  * the Nix-wrapped Quickshell's, and its own systemd scope. A shell stays as the
@@ -537,8 +647,19 @@ export const terminal: readonly string[] = ["ghostty", "-e"];
  * `bwrap --die-with-parent` (Discord). `; exit $?` keeps the shell from
  * exec'ing the app in its place.
  */
-export function launchCommand(command: readonly string[], workingDirectory: string, inTerminal: boolean): string[] {
+export function launchCommand(
+    command: readonly string[],
+    workingDirectory: string,
+    inTerminal: boolean,
+    session: Compositor = "niri",
+): string[] {
     const argv = (inTerminal ? terminal : []).concat(command);
+    if (session === "hyprland") {
+        // Hyprland is the shell's parent and stays, so the app can replace the shell.
+        const cd = workingDirectory ? `cd ${shellQuote(workingDirectory)} && ` : "";
+        const script = `${cd}exec ${argv.map(shellQuote).join(" ")}`;
+        return ["hyprctl", "dispatch", `hl.dsp.exec_cmd(${luaString(script)})`];
+    }
     const run = workingDirectory
         ? ["sh", "-c", 'cd "$1" && shift && "$@"; exit $?', "sh", workingDirectory]
         : ["sh", "-c", '"$@"; exit $?', "sh"];

@@ -4,13 +4,16 @@ Bilskirnir's bar is a lightweight, Omarchy Quattro-inspired status bar:
 a 36px top bar on every output (or those listed in `local.json`), Catppuccin Mocha at 92%
 background opacity, and JetBrainsMono Nerd Font. It requires Quickshell 0.3.x
 with Networking, PipeWire, and SystemTray support and Qt 6.8+ for windowed
-popups (provided by NixOS here), NetworkManager's `nmcli`, Ghostty, `niri msg` (launcher and power menu),
+popups (provided by NixOS here), NetworkManager's `nmcli`, Ghostty, `niri msg` or
+`hyprctl` (launcher and power menu),
 `find` and `awww` (wallpaper picker), and, for the power menu, `swaylock` and
 `systemctl`.
 
-- Left: Niri workspaces from all outputs, ordered by output and workspace index;
-  click to focus by stable ID. Each shows its number on its own output, the one
-  `Mod+1` to `Mod+9` use, so numbering restarts per output; hover names it.
+- Left: workspaces from all outputs; click to focus, hover for the name. Each shows
+  the number `Mod+1` to `Mod+9` use. Niri numbers them per output, so they are
+  ordered by output and numbering restarts on each. Hyprland numbers them across
+  outputs, so they are in number order, then any unnumbered ones by name; special
+  workspaces are hidden.
   The focused workspace is mauve. The focused application's name follows the
   workspaces: its desktop entry name, otherwise its app ID, otherwise its window
   title. Hover shows the window title when that differs. The name hides when no
@@ -59,24 +62,26 @@ popups (provided by NixOS here), NetworkManager's `nmcli`, Ghostty, `niri msg` (
   Arrows or j/k move, Enter or Space activates, and each row's letter
   (l, s, o, r, p) runs it directly. Restart and Power off need a second
   activation within four seconds; moving the selection cancels it. Holding Alt
-  turns Restart into a reboot to firmware setup. Niri's Super + Alt + Space runs
+  turns Restart into a reboot to firmware setup. Super + Alt + Space runs
   `qs -c bilskirnir ipc call popup toggle power`, which opens it centred.
 
-Launcher: Niri's Alt + Space runs `qs -c bilskirnir ipc call popup toggle
-launcher`. It opens centred on the focused output, also one
+Launcher: Alt + Space, bound in the compositor, runs `qs -c bilskirnir ipc call
+popup toggle launcher`. It opens centred on the focused output, also one
 without a bar, and lists visible desktop entries with icons and generic names.
 Typing filters them fzf-style over name, generic name, desktop ID, and keywords;
 space-separated terms must all match. Results rank by match, then launch count,
 then name; an empty search lists the most launched first. Up/Down, Tab/Shift+Tab,
 or Ctrl+N/P/J/K move, Enter or a click launches, and Esc closes. Apps start
-through `niri msg action spawn`, so they get Niri's environment instead of the
-Nix-wrapped Quickshell's and their own systemd scope. A shell waits on each app,
-since Niri's spawn helper exits at once and would kill apps that die with their
-parent, such as Nix FHS wrappers using `bwrap --die-with-parent` (Discord).
+through the compositor, so they get its environment instead of the Nix-wrapped
+Quickshell's and outlive the bar. On Hyprland that is `hyprctl dispatch` with
+`hl.dsp.exec_cmd`, which takes a shell command, so each argument is quoted. On Niri
+it is `niri msg action spawn`, which also gives each app its own systemd scope. There
+a shell waits on each app, since Niri's spawn helper exits at once and would kill
+apps that die with their parent, such as Nix FHS wrappers using `bwrap --die-with-parent` (Discord).
 Terminal=true entries run in `ghostty -e`. Launch counts live in Quickshell's state directory for this
 shell (`launches`, one `id|count` per line).
 
-Wallpaper picker: Niri's Super + Alt + W runs `qs -c bilskirnir ipc call popup
+Wallpaper picker: Super + Alt + W runs `qs -c bilskirnir ipc call popup
 toggle wallpaper`. It opens centred on the focused output, like the launcher, and
 shows a three-column thumbnail grid of the JPEG, PNG, WebP, and GIF images under
 `~/Pictures/walls` (subdirectories included, sorted by path), listed with `find`
@@ -94,7 +99,15 @@ popup toggle <name>` (`close` closes it); unknown names are rejected. Bar popups
 open on the focused output when it has a bar, else on the first bar output. Placement, focus, and outside clicks on the real
 compositor need a live check.
 
-Niri uses a reconnecting event stream for workspaces and windows, and a separate action socket. Audio,
+The compositor is picked at startup: Niri when `NIRI_SOCKET` is set, else Hyprland
+when `HYPRLAND_INSTANCE_SIGNATURE` is. With neither, the bar logs a warning and
+shows no workspaces. Niri uses a reconnecting event stream for workspaces and
+windows, and a separate action socket. Hyprland's event socket, also reconnecting,
+only says that something changed; the bar then reads the workspaces and focused
+window from the request socket. It needs Hyprland 0.57+, which is configured in Lua
+and takes Lua dispatches. Quickshell's own Hyprland module (0.3.2) is not used: with
+a workspace rule's `default_name` set, it loses track of the focused workspace, and
+activating a workspace creates a new one. Audio,
 network icons, and tray contents update through native services. The clock ticks
 once a minute; `nmcli` runs only to fetch a hovered network tooltip, and Wi-Fi
 scans only while the network popup is open. Agent limits are the only network
@@ -103,12 +116,14 @@ plugin framework, background command polling, or additional daemon.
 
 ## Running
 
-Your compositor starts `qs --no-duplicate -c bilskirnir` at login; on Niri,
-`spawn-at-startup "qs" "--no-duplicate" "-c" "bilskirnir"`. Config reloads do not
-run startup commands; to start the bar in an existing Niri session:
+Your compositor starts `qs --no-duplicate -c bilskirnir` at login. On Niri, use
+`spawn-at-startup "qs" "--no-duplicate" "-c" "bilskirnir"`; on Hyprland, call
+`hl.exec_cmd("qs --no-duplicate -c bilskirnir")` from `hl.on("hyprland.start", …)`.
+Config reloads do not run startup commands; to start the bar in an existing session:
 
 ```sh
-niri msg action spawn -- qs --no-duplicate -c bilskirnir
+niri msg action spawn -- qs --no-duplicate -c bilskirnir              # Niri
+hyprctl dispatch 'hl.dsp.exec_cmd("qs --no-duplicate -c bilskirnir")' # Hyprland
 ```
 
 For a foreground development run, use `qs --no-duplicate -c bilskirnir` (Ctrl+C
@@ -125,7 +140,7 @@ make test
 
 The test suite needs Node.js, `git`, and `qs`. It tests the compiled logic module QML imports and the installer, loads the
 clock, audio, and tray components offscreen against stand-in objects, and drives
-Niri IPC through a temporary Unix socket. It does not change startup settings.
+Niri and Hyprland IPC through temporary Unix sockets. It does not change startup settings.
 Network services, tooltips, launcher commands, the popup layer, real device signals,
 popup placement/submenu rendering, `local.json` output selection, and monitor hotplug need a live desktop check.
 

@@ -1,6 +1,10 @@
 // Pure bar logic. QML imports the compiled BarLogic.mjs; run `make build` after editing.
 // Write Font Awesome icons (U+E000-U+F8FF) as \u escapes: editors and tools
 // have silently dropped them as literal characters.
+/** The running compositor. Niri wins, also with neither, when its adapter warns. */
+export function compositor(niriSocket, hyprlandSignature) {
+    return !niriSocket && hyprlandSignature ? "hyprland" : "niri";
+}
 export function audioIcon(volume, muted, headphones) {
     if (muted)
         return "\uf026";
@@ -183,6 +187,71 @@ export function focusedWindow(windows) {
     var _a;
     return (_a = windows.find((window) => window.is_focused)) !== null && _a !== void 0 ? _a : null;
 }
+const isNumbered = (address) => /^\d+$/.test(address);
+// Events after which Hyprland's workspaces, focus, or focused window may differ.
+const hyprlandEvents = [
+    "workspacev2",
+    "focusedmonv2",
+    "activewindowv2",
+    "createworkspacev2",
+    "destroyworkspacev2",
+    "moveworkspacev2",
+    "renameworkspace",
+    "changeworkspaceid",
+    "monitoraddedv2",
+    "monitorremovedv2",
+    "configreloaded",
+];
+/** Whether a `name>>data` event line calls for a new snapshot. */
+export function hyprlandChanged(event) {
+    return hyprlandEvents.includes(event.split(">>")[0]);
+}
+/** What separates the replies to a batch. */
+export const hyprlandDelimiter = "\n\n\n";
+/** Requests in a snapshot; their replies follow those of the dispatches. */
+export const hyprlandSnapshotSize = 3;
+/** Runs dispatches, then snapshots; the empty last command delimits the final reply. */
+export function hyprlandRequest(dispatches) {
+    const actions = dispatches.map((action) => `dispatch ${action.replace(/[\\;]/g, "\\$&")}`);
+    return `[[BATCH]]${actions.concat(["j/workspaces", "j/activeworkspace", "j/activewindow", ""]).join(";")}`;
+}
+/** Reads the snapshot replies. Numbers run across outputs, so they set the order. */
+export function hyprlandState(replies) {
+    var _a, _b;
+    const all = JSON.parse(replies[0]);
+    const focused = JSON.parse(replies[1]);
+    const window = JSON.parse(replies[2]);
+    const workspaces = all
+        .filter((workspace) => workspace.type !== "special")
+        .map((workspace) => ({
+        id: workspace.address,
+        idx: workspace.address,
+        name: workspace.name,
+        output: workspace.monitor === "?" ? null : workspace.monitor,
+        is_focused: workspace.address === focused.address,
+    }));
+    workspaces.sort((a, b) => {
+        if (isNumbered(a.id) && isNumbered(b.id))
+            return Number(a.id) - Number(b.id);
+        if (isNumbered(a.id) !== isNumbered(b.id))
+            return isNumbered(a.id) ? -1 : 1;
+        return a.id.localeCompare(b.id);
+    });
+    const hasWindow = window.class !== undefined;
+    return {
+        workspaces,
+        focusedWindow: hasWindow ? { title: (_a = window.title) !== null && _a !== void 0 ? _a : null, app_id: (_b = window.class) !== null && _b !== void 0 ? _b : null } : null,
+    };
+}
+// Slashes too: hyprctl reroutes requests that contain words such as /hyprpaper.
+function luaString(text) {
+    const escaped = text.replace(/["\\]/g, "\\$&").replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\//g, "\\047");
+    return `"${escaped}"`;
+}
+/** The dispatch that focuses a workspace by address. */
+export function hyprlandFocus(address) {
+    return `hl.dsp.focus({ workspace = ${luaString(isNumbered(address) ? address : `name:${address}`)} })`;
+}
 export function appName(window, desktopName) {
     if (!window)
         return "";
@@ -236,7 +305,7 @@ export function configuredOutputs(text) {
 export function showsBar(screenName, outputs) {
     return outputs === null || outputs.includes(screenName);
 }
-/** The output Niri's focused workspace is on, or "" before the first event. */
+/** The output the focused workspace is on, or "" before the first event. */
 export function focusedOutput(workspaces) {
     var _a;
     var _b;
@@ -261,6 +330,7 @@ const firmwareAction = {
     confirm: true,
     command: ["systemctl", "reboot", "--firmware-setup"],
 };
+const hyprlandLogout = ["hyprctl", "dispatch", "hl.dsp.exit()"];
 // The power menu, top to bottom. With Alt held, Restart reboots into firmware
 // setup instead. Suspend locks first: nothing else locks on sleep here.
 export const powerActions = [
@@ -284,8 +354,10 @@ export const powerActions = [
     { id: "reboot", icon: "󰜉", label: "Restart", key: "r", confirm: true, command: ["systemctl", "reboot"] },
     { id: "poweroff", icon: "󰐥", label: "Power off", key: "p", confirm: true, command: ["systemctl", "poweroff"] },
 ];
-export function powerAction(index, alt) {
+export function powerAction(index, alt, session = "niri") {
     const action = powerActions[index];
+    if ((action === null || action === void 0 ? void 0 : action.id) === "logout" && session === "hyprland")
+        return Object.assign(Object.assign({}, action), { command: hyprlandLogout });
     return alt && (action === null || action === void 0 ? void 0 : action.id) === "reboot" ? firmwareAction : action;
 }
 /** The menu row a shortcut key selects, or -1. */
@@ -399,6 +471,7 @@ export function countLaunch(counts, id) {
 }
 /** The terminal for Terminal=true entries. */
 export const terminal = ["ghostty", "-e"];
+const shellQuote = (text) => `'${text.replace(/'/g, `'\\''`)}'`;
 /**
  * Starts a desktop entry through Niri, so the app gets Niri's environment, not
  * the Nix-wrapped Quickshell's, and its own systemd scope. A shell stays as the
@@ -407,8 +480,14 @@ export const terminal = ["ghostty", "-e"];
  * `bwrap --die-with-parent` (Discord). `; exit $?` keeps the shell from
  * exec'ing the app in its place.
  */
-export function launchCommand(command, workingDirectory, inTerminal) {
+export function launchCommand(command, workingDirectory, inTerminal, session = "niri") {
     const argv = (inTerminal ? terminal : []).concat(command);
+    if (session === "hyprland") {
+        // Hyprland is the shell's parent and stays, so the app can replace the shell.
+        const cd = workingDirectory ? `cd ${shellQuote(workingDirectory)} && ` : "";
+        const script = `${cd}exec ${argv.map(shellQuote).join(" ")}`;
+        return ["hyprctl", "dispatch", `hl.dsp.exec_cmd(${luaString(script)})`];
+    }
     const run = workingDirectory
         ? ["sh", "-c", 'cd "$1" && shift && "$@"; exit $?', "sh", workingDirectory]
         : ["sh", "-c", '"$@"; exit $?', "sh"];

@@ -18,7 +18,7 @@ BarPopup {
   property var execute: command => Quickshell.execDetached(command)
 
   function activate(index: int, withAlt: bool): void {
-    const action = Logic.powerAction(index, withAlt);
+    const action = Logic.powerAction(index, withAlt, Compositor.name);
     if (!action)
       return;
     current = index;

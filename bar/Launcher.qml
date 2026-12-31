@@ -34,7 +34,7 @@ BarPopup {
     counts = Logic.countLaunch(counts, entry.id);
     store.setText(Logic.formatLaunchCounts(counts));
     Popups.close();
-    execute(Logic.launchCommand(entry.command, entry.workingDirectory, entry.runInTerminal));
+    execute(Logic.launchCommand(entry.command, entry.workingDirectory, entry.runInTerminal, Compositor.name));
   }
   function move(delta: int): void {
     if (results.length > 0)

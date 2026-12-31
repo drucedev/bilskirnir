@@ -12,9 +12,20 @@ ShellRoot {
   // Screens with a bar, from the optional local.json output list.
   readonly property var barScreens: Quickshell.screens.filter(screen => Logic.showsBar(screen.name, root.outputs))
   property var outputs: null
+  // Workspaces, focused window, and focused output of the running compositor.
+  readonly property var service: (Compositor.name === "hyprland" ? hyprland : niri).createObject(root)
 
-  Niri {
+  Component {
+    id: hyprland
+
+    Hyprland {
+    }
+  }
+  Component {
     id: niri
+
+    Niri {
+    }
   }
   AgentUsage {
     id: agents
@@ -47,7 +58,7 @@ ShellRoot {
     function toggle(name: string): string {
       if (!Popups.names.includes(name))
         return "unknown popup: " + name;
-      const output = Logic.popupOutput(niri.focusedOutput, Popups.outputsFor(name));
+      const output = Logic.popupOutput(root.service.focusedOutput, Popups.outputsFor(name));
       if (!output)
         return "no output for popup: " + name;
       Popups.toggle(output, name, true);
@@ -61,7 +72,7 @@ ShellRoot {
 
     Bar {
       agentUsage: agents
-      service: niri
+      service: root.service
     }
   }
   // Outputs without a bar still get the key-binding popups, so they follow focus.

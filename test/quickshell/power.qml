@@ -40,6 +40,10 @@ ShellRoot {
       expect("swaylock -f");
 
       open();
+      menu.activate(2, false);
+      expect(Quickshell.env("LOGOUT"));
+
+      open();
       menu.activate(3, false);
       if (shell.commands.length !== 0 || menu.armed !== "reboot" || !menu.visible)
         throw new Error("restart waits for confirmation");

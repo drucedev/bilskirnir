@@ -1,13 +1,13 @@
 # Bilskirnir
 
 Thor's Quickshell desktop shell, named after Thor's hall. It currently holds
-one component, a top [bar](docs/bar.md) for Niri. This is a personal
+one component, a top [bar](docs/bar.md) for Niri and Hyprland. This is a personal
 configuration, public so others can read or copy it.
 
 ## Install
 
-Requires Quickshell 0.3.x and Qt 6.8+; the installer lists any other missing
-dependency.
+Requires Quickshell 0.3.x, Qt 6.8+, and Niri or Hyprland 0.57+; the installer
+lists any other missing dependency.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/drucedev/bilskirnir/main/install.sh | sh
@@ -40,8 +40,8 @@ create the untracked `local.json` in the checkout:
 { "outputs": ["DP-5"] }
 ```
 
-Output names come from `niri msg outputs`. An invalid file logs a warning and
-falls back to every output.
+Output names come from `niri msg outputs` or `hyprctl monitors`. An invalid file
+logs a warning and falls back to every output.
 
 ## Develop
 
@@ -59,8 +59,8 @@ Logic, tests, and scripts are TypeScript (`.mts`). QML imports the compiled
 config, and `make check` fails when it is out of date. Node runs tests and
 scripts directly. The QML build targets ES2017, the library Qt's engine provides.
 The live bar reloads edited QML but keeps the `.mjs` it first loaded, so restart
-it after logic changes: stop the `quickshell` process, then run
-`niri msg action spawn -- qs --no-duplicate -c bilskirnir`.
+it after logic changes: stop the `quickshell` process, then
+[start it through the compositor](docs/bar.md#running).
 
 `make lint` and `make fmt-check` run the two static checks separately. Qt's
 `qmlformat`, `qmllint`, and `qmlls`, TypeScript, Biome, ShellCheck, and shfmt
